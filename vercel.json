@@ -1,5 +1,3 @@
 {
-  "rewrites": [
-    { "source": "/(.*)", "destination": "/api/debug.py" }
-  ]
+  "rewrites": []
 }

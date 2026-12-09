@@ -1,4 +1,11 @@
-"""TEMP DEBUG: return environ info mentah."""
+"""Vercel serverless entry point.
+
+Filesystem Vercel read-only -> SQLite & upload dialihkan ke /tmp
+(data reset setiap cold start; cocok untuk demo).
+
+Rewrite Vercel mengirim PATH_INFO=/api/index.py/... ke function,
+jadi prefix itu harus distrip sebelum masuk Flask.
+"""
 import os
 import shutil
 import sys
@@ -15,13 +22,28 @@ if os.environ.get("VERCEL"):
     os.environ["DB_PATH"] = db_tmp
     os.environ.setdefault("UPLOAD_DIR", os.path.join(tmp, "uploads"))
 
-
-def app(environ, start_response):
-    keys = ["PATH_INFO", "SCRIPT_NAME", "RAW_URI", "REQUEST_URI", "HTTP_X_VERCEL_REWRITE",
-            "HTTP_X_FORWARDED_PREFIX", "QUERY_STRING"]
-    body = "\n".join(f"{k}={environ.get(k)!r}" for k in keys).encode()
-    start_response("200 OK", [("Content-Type", "text/plain")])
-    return [body]
+from app import app as flask_app  # noqa: E402
 
 
-application = app
+class StripApiPrefix:
+    """Hilangkan prefix /api/index(.py) dari PATH_INFO."""
+
+    PREFIXES = ("/api/index.py", "/api/index")
+
+    def __init__(self, wsgi_app):
+        self.wsgi_app = wsgi_app
+
+    def __call__(self, environ, start_response):
+        path = environ.get("PATH_INFO", "/")
+        for prefix in self.PREFIXES:
+            if path == prefix:
+                environ["PATH_INFO"] = "/"
+                break
+            if path.startswith(prefix + "/"):
+                environ["PATH_INFO"] = path[len(prefix):]
+                break
+        return self.wsgi_app(environ, start_response)
+
+
+app = StripApiPrefix(flask_app)
+application = app  # alias untuk WSGI server lain
