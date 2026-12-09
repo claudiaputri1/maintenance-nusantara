@@ -5,6 +5,7 @@ Jalankan:  python app.py   ->  http://127.0.0.1:5000
 import io
 import os
 import re
+import shutil
 import sqlite3
 import uuid
 from contextlib import contextmanager
@@ -23,6 +24,15 @@ import qrutil
 BASE = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.environ.get("DB_PATH", os.path.join(BASE, "maintenance.db"))
 UPLOAD_DIR = os.environ.get("UPLOAD_DIR", os.path.join(BASE, "static", "uploads"))
+
+if os.environ.get("VERCEL"):
+    # Filesystem Vercel read-only: pakai /tmp (data reset tiap cold start).
+    DB_PATH = "/tmp/maintenance.db"
+    UPLOAD_DIR = "/tmp/uploads"
+    if not os.path.exists(DB_PATH):
+        os.makedirs("/tmp", exist_ok=True)
+        shutil.copy(os.path.join(BASE, "maintenance.db"), DB_PATH)
+
 ALLOWED_EXT = {"png", "jpg", "jpeg", "webp"}
 
 app = Flask(__name__)
