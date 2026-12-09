@@ -19,4 +19,6 @@ if os.environ.get("VERCEL"):
     os.environ["DB_PATH"] = db_tmp
     os.environ.setdefault("UPLOAD_DIR", os.path.join(tmp, "uploads"))
 
-from app import app as application  # noqa: E402
+from app import app  # noqa: E402
+
+application = app  # alias untuk WSGI server lain
