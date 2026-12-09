@@ -5,12 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Maintenance{% endblock %} · Maintenance & Spare Part</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/logo.png') }}">
 </head>
-<body>
+<body class="{% block bodyclass %}{% endblock %}">
 {% if user %}
 <header class="topbar">
   <div class="in">
-    <a class="brand" href="{{ url_for('dashboard') }}"><b>MNT</b> Maintenance &amp; Spare Part</a>
+    <a class="brand" href="{{ url_for('dashboard') }}"><img class="logo" src="{{ url_for('static', filename='img/logo.png') }}" alt="Logo"> <span><b>MNT</b> Maintenance &amp; Spare Part</span></a>
     <button class="burger" id="burger" aria-label="Menu">☰</button>
     {% set ep = request.endpoint or '' %}
     <nav class="menu" id="menu">

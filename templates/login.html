@@ -1,15 +1,19 @@
 {% extends "base.html" %}
 {% block title %}Masuk{% endblock %}
+{% block bodyclass %}loginpage{% endblock %}
 {% block content %}
 <div class="loginbox card">
-  <h1>Masuk</h1>
-  <p class="muted">Sistem Maintenance &amp; Spare Part — Pabrik Cup Plastik</p>
+  <div class="loginhead">
+    <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Logo Perusahaan" class="loginlogo">
+    <h1>Maintenance &amp; Spare Part</h1>
+    <p class="muted">Sistem Manajemen Maintenance — PT Cup Plastik Nusantara</p>
+  </div>
   <form method="post">
     <label for="username">Username</label>
-    <input type="text" id="username" name="username" autofocus required autocomplete="username">
+    <input type="text" id="username" name="username" autofocus required autocomplete="username" placeholder="Masukkan username">
     <label for="password">Password</label>
-    <input type="password" id="password" name="password" required autocomplete="current-password">
-    <p><button class="btn" style="width:100%">Masuk</button></p>
+    <input type="password" id="password" name="password" required autocomplete="current-password" placeholder="Masukkan password">
+    <p><button class="btn acc" style="width:100%">Masuk</button></p>
   </form>
   <details class="small muted"><summary>Akun demo</summary>
     <p>admin / admin123 (supervisor)<br>rama / rama123 &amp; dika / dika123 (teknisi)<br>rina / rina123 (admin gudang)</p>

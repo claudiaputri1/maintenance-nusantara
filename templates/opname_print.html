@@ -7,6 +7,7 @@
   <a class="btn ghost" href="{{ url_for('opname') }}">← Kembali</a>
 </div>
 <div class="doc">
+  <img class="doclogo" src="{{ url_for('static', filename='img/logo.png') }}" alt="Logo">
   <h1>PT CUP PLASTIK NUSANTARA</h1>
   <div class="sub">Jl. Industri Pelangi No. 21, Surakarta, Jawa Tengah | Divisi Maintenance<br><b>BERITA ACARA STOCK OPNAME &amp; PENYESUAIAN STOK SPARE PART</b></div>
   <p>No. Opname: <b>{{ no }}</b> · Tanggal: <b>{{ rows[0].tgl_opname|tgl }}</b> · Lokasi: Gudang Gabungan (Zona Spare Part)</p>
