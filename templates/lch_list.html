@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% import "macros.html" as M %}
+{% block title %}Log LCH{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Lembar Cek Harian (LCH)</h1><span class="muted small">Riwayat pengecekan harian mesin</span></div>
+  <div class="actions"><a class="btn acc" href="{{ url_for('lch_baru') }}">+ Isi LCH Baru</a></div></div>
+<form class="card row" method="get" style="align-items:end">
+  <div><label for="mesin">Filter mesin</label>
+    <select name="mesin" id="mesin" onchange="this.form.submit()"><option value="">Semua mesin</option>
+      {% for m in mesin %}<option value="{{ m.kode_mesin }}" {{ 'selected' if m.kode_mesin==kode }}>{{ m.kode_mesin }} — {{ m.nama_mesin }}</option>{% endfor %}
+    </select></div>
+</form>
+<div class="card tablewrap"><table>
+  <tr><th>No. Dokumen</th><th>Tanggal</th><th>Shift</th><th>Mesin</th><th>Teknisi</th><th class="num">Temuan NG</th><th>Hasil</th><th></th></tr>
+  {% for r in rows %}<tr>
+    <td><a href="{{ url_for('lch_detail', id=r.id) }}">{{ r.no_dokumen }}</a></td><td>{{ r.tanggal|tgl }}</td><td class="small">{{ r.shift }}</td>
+    <td>{{ r.kode_mesin }}<br><span class="small muted">{{ r.nama_mesin }}</span></td><td>{{ r.teknisi }}</td>
+    <td class="num">{{ r.jml_ng }}</td><td>{{ M.st(r.status_hasil) }}</td>
+    <td><a class="btn sm ghost" href="{{ url_for('lch_print', id=r.id) }}">Cetak</a></td></tr>
+  {% else %}<tr><td colspan="8" class="muted">Belum ada data.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

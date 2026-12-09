@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Stock Opname{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Stock Opname</h1>
+  <span class="muted small">Isi stok fisik hasil hitung → selisih &amp; nilai selisih dihitung otomatis → isi alasan → posting adjustment</span></div>
+  <a class="btn ghost" href="{{ url_for('gudang') }}">← Gudang</a></div>
+
+<form method="post" class="card" data-confirm="Posting stock opname? Stok sistem akan disesuaikan dan tidak dapat dibatalkan.">
+  <div class="row">
+    <div style="flex:0 1 200px"><label for="tanggal">Tanggal opname</label><input type="date" id="tanggal" name="tanggal" value="{{ today }}" max="{{ today }}"></div>
+    <div><label for="disetujui_oleh">Disetujui oleh</label><input type="text" id="disetujui_oleh" name="disetujui_oleh" placeholder="mis. Kepala Gudang" required></div>
+  </div>
+  <div class="tablewrap" style="margin-top:.8rem"><table>
+    <tr><th>Part</th><th class="num">Stok Sistem</th><th class="num">Stok Fisik</th><th class="num">Selisih</th><th class="num">Nilai Selisih</th><th style="min-width:220px">Alasan selisih</th></tr>
+    {% for s in rows %}
+    <tr data-opname data-sistem="{{ s.stok }}" data-harga="{{ s.harga_satuan }}">
+      <td><b>{{ s.kode_part }}</b> {{ s.nama_part }}<br><span class="small muted">{{ s.lokasi_rak }} · {{ rupiah(s.harga_satuan) }}/{{ s.satuan }}</span></td>
+      <td class="num">{{ s.stok }} {{ s.satuan }}</td>
+      <td class="num"><input class="fisik" type="number" min="0" name="fisik_{{ s.kode_part }}" style="width:90px" placeholder="—"></td>
+      <td class="num selisih">-</td><td class="num nilai">-</td>
+      <td><input class="alasan" type="text" name="alasan_{{ s.kode_part }}" placeholder="wajib bila ada selisih" disabled></td>
+    </tr>{% endfor %}
+  </table></div>
+  <p class="hint">Baris yang stok fisiknya dikosongkan tidak ikut diopname. Stok sistem dihitung ulang oleh server saat posting.</p>
+  <p><button class="btn acc">Posting Adjustment</button></p>
+</form>
+
+<div class="card"><h2>Riwayat Stock Opname</h2>
+  <div class="tablewrap"><table>
+    <tr><th>No. Opname</th><th>Tanggal</th><th class="num">Item</th><th class="num">Ada selisih</th><th class="num">Nilai selisih</th><th>Disetujui</th><th>Berita Acara</th></tr>
+    {% for r in riwayat %}<tr><td>{{ r.no_opname }}</td><td>{{ r.tgl|tgl }}</td><td class="num">{{ r.jml_item }}</td><td class="num">{{ r.jml_selisih }}</td>
+      <td class="num">{{ ('-' if r.nilai<0 else '+' if r.nilai>0 else '') ~ rupiah(r.nilai|abs) }}</td><td>{{ r.disetujui }}</td>
+      <td><a class="btn sm ghost" href="{{ url_for('opname_ba', no=r.no_opname) }}">Cetak</a>
+          <a class="btn sm ghost" href="{{ url_for('opname_ba_pdf', no=r.no_opname) }}">PDF</a></td></tr>
+    {% else %}<tr><td colspan="7" class="muted">Belum ada opname.</td></tr>{% endfor %}
+  </table></div></div>
+{% endblock %}

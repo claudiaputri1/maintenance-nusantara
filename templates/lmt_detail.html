@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% import "macros.html" as M %}
+{% block title %}{{ l.no_lmt }}{% endblock %}
+{% block content %}
+{% set closed = l.status == 'Closed' %}
+<div class="pagehead">
+  <div><h1>{{ l.no_lmt }}</h1><span class="muted small">{{ l.jenis }} · {{ l.kode_mesin }} — {{ l.nama_mesin }}</span></div>
+  <div class="actions">{{ M.st(l.status) }}
+    <a class="btn ghost sm" href="{{ url_for('lmt_print', id=l.id) }}">🖨 Form Cetak</a>
+    <a class="btn ghost sm" href="{{ url_for('lmt_pdf', id=l.id) }}">PDF</a></div>
+</div>
+
+<div class="steps">
+  {% set order = ['Open','In Progress','Waiting Part','Closed'] %}
+  {% for s in order %}<span class="{{ 'cur' if s==l.status else ('done' if order.index(s) < order.index(l.status) and s!='Waiting Part' else '') }}">{{ s }}</span>{% endfor %}
+</div>
+
+<div class="card">
+  <dl class="kv">
+    <dt>Mesin</dt><dd><a href="{{ url_for('mesin_detail', kode=l.kode_mesin) }}">{{ l.kode_mesin }}</a> — {{ l.nama_mesin }}</dd>
+    <dt>Tanggal / Teknisi</dt><dd>{{ l.tanggal|tgl }} · {{ l.teknisi }}</dd>
+    <dt>Ref. LCH</dt><dd>{{ l.ref_lch or '-' }}</dd>
+    <dt>Izin Kerja &amp; LOTO</dt><dd>{% if izin %}{{ izin.no_izin }} · gembok {{ izin.no_gembok }} {{ M.st(izin.status) }}{% else %}-{% endif %}</dd>
+    <dt>Deskripsi</dt><dd>{{ l.deskripsi }}</dd>
+  </dl>
+</div>
+
+{% if not closed %}
+<form method="post" action="{{ url_for('lmt_update', id=l.id) }}" enctype="multipart/form-data" class="card">
+  <h2>Progress Pekerjaan</h2>
+  <div class="row">
+    <div><label for="status">Status tiket</label>
+      <select id="status" name="status">{% for s in STATUS_TIKET[:3] %}<option {{ 'selected' if s==l.status }}>{{ s }}</option>{% endfor %}</select>
+      <div class="hint">Pilih <b>Waiting Part</b> bila menunggu spare part datang.</div></div>
+    <div><label for="downtime_menit">Downtime (menit)</label><input type="number" id="downtime_menit" name="downtime_menit" min="0" value="{{ l.downtime_menit }}"></div>
+  </div>
+  <label for="akar_masalah">Akar masalah</label><textarea id="akar_masalah" name="akar_masalah" rows="2">{{ l.akar_masalah or '' }}</textarea>
+  <label for="tindakan">Tindakan perbaikan</label><textarea id="tindakan" name="tindakan" rows="3">{{ l.tindakan or '' }}</textarea>
+  <label for="foto_bukti">Foto bukti perbaikan {% if l.foto_bukti %}(sudah ada, unggah lagi untuk mengganti){% endif %}</label>
+  <input type="file" id="foto_bukti" name="foto_bukti" accept="image/*" data-preview="prevfoto">
+  <img id="prevfoto" class="photo" style="display:none;margin-top:.5rem" alt="pratinjau">
+  {% if l.foto_bukti %}<div style="margin-top:.5rem">{{ M.foto(l.foto_bukti) }}</div>{% endif %}
+
+  <h3 style="margin-top:1.2rem">Penutupan Tiket &amp; Handover ke Produksi</h3>
+  <div class="row">
+    <div><label for="handover_ke">Diserahterimakan kepada (operator produksi)</label><input type="text" id="handover_ke" name="handover_ke" placeholder="Nama operator"></div>
+    <div><label for="handover_catatan">Catatan handover</label><input type="text" id="handover_catatan" name="handover_catatan" placeholder="mis. hasil uji coba, hal yang perlu dipantau"></div>
+  </div>
+  <p class="hint">Saat ditutup: mesin → <b>SIAP OPERASI</b>, izin LOTO → SELESAI{% if l.jenis=='Preventive' %}, dan jadwal PM berikutnya maju {{ l.interval_servis_hari }} hari{% endif %}.</p>
+  <div class="actions">
+    <button class="btn">💾 Simpan Progress</button>
+    <button class="btn ok" formaction="{{ url_for('lmt_close', id=l.id) }}" onclick="return confirm('Tutup tiket {{ l.no_lmt }}? Mesin akan kembali SIAP OPERASI.')">✔ Tutup Tiket &amp; Handover</button>
+  </div>
+</form>
+{% else %}
+<div class="card">
+  <h2>Hasil Pekerjaan</h2>
+  <dl class="kv">
+    <dt>Akar masalah</dt><dd>{{ l.akar_masalah }}</dd><dt>Tindakan</dt><dd>{{ l.tindakan }}</dd>
+    <dt>Downtime</dt><dd>{{ l.downtime_menit }} menit</dd><dt>Ditutup</dt><dd>{{ l.tgl_close|tgl }}</dd>
+    <dt>Handover ke</dt><dd>{{ l.handover_ke }} <span class="muted small">({{ l.handover_waktu|tgl }})</span><br>{{ l.handover_catatan or '' }}</dd>
+    <dt>Foto bukti</dt><dd>{{ M.foto(l.foto_bukti) }}</dd>
+  </dl>
+</div>
+{% endif %}
+
+<div class="card">
+  <h2>Pengambilan Spare Part (Bukti Ambil Part / BPB)</h2>
+  <div class="tablewrap"><table>
+    <tr><th>No. BPB</th><th>Part</th><th class="num">Qty</th><th>Rak</th><th>Diambil oleh</th><th>Diserahkan oleh</th><th>Tanggal</th></tr>
+    {% for p in parts_ambil %}<tr><td>{{ p.no_dokumen }}</td><td>{{ p.kode_part }} — {{ p.nama_part }}</td><td class="num">{{ p.qty }} {{ p.satuan }}</td>
+      <td class="small">{{ p.lokasi_rak }}</td><td>{{ p.oleh }}</td><td>{{ p.diserahkan_oleh or '-' }}</td><td>{{ p.tanggal|tgl }}</td></tr>
+    {% else %}<tr><td colspan="7" class="muted">Belum ada part diambil.</td></tr>{% endfor %}
+  </table></div>
+
+  {% if not closed and user.role in ('supervisor','teknisi','admin_gudang') %}
+  <form method="post" action="{{ url_for('lmt_ambil_part', id=l.id) }}" class="row" style="align-items:end;margin-top:.8rem">
+    <div style="flex:2 1 260px"><label for="kode_part">Spare part</label>
+      <select id="kode_part" name="kode_part" required data-stokinfo="stokinfo" data-max="1">
+        <option value="">— pilih part —</option>
+        {% for s in stok %}<option value="{{ s.kode_part }}" data-stok="{{ s.stok }}" data-satuan="{{ s.satuan }}" {{ 'disabled' if s.stok<=0 }}>{{ s.kode_part }} — {{ s.nama_part }} (stok {{ s.stok }}){{ ' · HABIS' if s.stok<=0 }}</option>{% endfor %}
+      </select><div class="hint" id="stokinfo"></div></div>
+    <div style="flex:0 1 110px"><label for="qty">Jumlah</label><input type="number" id="qty" name="qty" min="1" value="1" required></div>
+    <div><label for="diserahkan_oleh">Diserahkan oleh (admin gudang)</label>
+      <select id="diserahkan_oleh" name="diserahkan_oleh"><option value="">—</option>{% for g in gudang_users %}<option>{{ g.nama }}</option>{% endfor %}</select></div>
+    <div style="flex:0 0 auto"><button class="btn acc">Ambil Part</button></div>
+  </form>
+  <p class="hint">Sistem menolak pengambilan bila jumlah melebihi stok tersedia. Nomor BPB terbit otomatis.</p>
+  {% endif %}
+</div>
+{% endblock %}

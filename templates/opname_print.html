@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}BA {{ no }}{% endblock %}
+{% block content %}
+<div class="actions noprint" style="margin-bottom:.8rem">
+  <button class="btn" onclick="window.print()">🖨 Cetak</button>
+  <a class="btn ghost" href="{{ url_for('opname_ba_pdf', no=no) }}">Unduh PDF</a>
+  <a class="btn ghost" href="{{ url_for('opname') }}">← Kembali</a>
+</div>
+<div class="doc">
+  <h1>PT CUP PLASTIK NUSANTARA</h1>
+  <div class="sub">Jl. Industri Pelangi No. 21, Surakarta, Jawa Tengah | Divisi Maintenance<br><b>BERITA ACARA STOCK OPNAME &amp; PENYESUAIAN STOK SPARE PART</b></div>
+  <p>No. Opname: <b>{{ no }}</b> · Tanggal: <b>{{ rows[0].tgl_opname|tgl }}</b> · Lokasi: Gudang Gabungan (Zona Spare Part)</p>
+  <table>
+    <tr><th>No</th><th>Kode</th><th>Nama Spare Part</th><th>Sat.</th><th>Stok Sistem</th><th>Stok Fisik</th><th>Selisih</th><th>Nilai Selisih</th><th>Alasan / No. Adjustment</th></tr>
+    {% set ns = namespace(total=0) %}
+    {% for r in rows %}{% set ns.total = ns.total + r.nilai_selisih %}
+    <tr><td>{{ loop.index }}</td><td>{{ r.kode_part }}</td><td>{{ r.nama_part }}</td><td>{{ r.satuan }}</td><td>{{ r.stok_sistem }}</td><td>{{ r.stok_fisik }}</td>
+      <td><b>{{ '%+d'|format(r.selisih) }}</b></td><td>{{ '-' if r.nilai_selisih<0 }}{{ rupiah(r.nilai_selisih|abs) }}</td>
+      <td>{{ r.alasan or '-' }}<br><span class="small">{{ r.no_adjustment }} · {{ r.status_posting }}</span></td></tr>{% endfor %}
+    <tr><th colspan="7" style="text-align:right">TOTAL NILAI SELISIH</th><th>{{ '-' if ns.total<0 }}{{ rupiah(ns.total|abs) }}</th><th></th></tr>
+  </table>
+  <p style="margin-top:.8rem">Dengan ini dinyatakan bahwa hasil penghitungan fisik telah dicocokkan dengan stok sistem dan selisih (bila ada) telah diposting sebagai Adjustment.</p>
+  <div class="sign">
+    <div>Petugas Opname<span>( {{ rows[0].dibuat_oleh }} )</span></div>
+    <div>Admin Gudang<span>( .............. )</span></div>
+    <div>Disetujui oleh<span>( {{ rows[0].disetujui_oleh }} )</span></div>
+    <div>Supervisor Maintenance<span>( .............. )</span></div>
+  </div>
+</div>
+{% endblock %}

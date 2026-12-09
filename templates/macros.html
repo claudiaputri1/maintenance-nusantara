@@ -1,0 +1,13 @@
+{% macro st(s) -%}
+{%- set c = {'SIAP OPERASI':'ok','PERLU PERAWATAN':'warn','BREAKDOWN':'danger','AKTIF':'warn','SELESAI':'ok',
+  'Open':'danger','In Progress':'warn','Waiting Part':'info','Closed':'ok','AMAN':'ok','PERLU REORDER':'warn',
+  'DI BAWAH SAFETY STOCK':'danger','STOK MINUS':'danger','OK':'ok','NG':'danger','MASUK':'ok','KELUAR':'warn',
+  'ADJUSTMENT':'info','RINGAN':'warn','BERAT':'danger'} -%}
+<span class="badge b-{{ c.get(s,'muted') }}">{{ s }}</span>
+{%- endmacro %}
+
+{% macro pm(info) -%}<span class="badge b-{{ {'ok':'ok','warn':'warn','danger':'danger','muted':'muted'}[info.kelas] }}">{{ info.label }}</span>{%- endmacro %}
+
+{% macro foto(path, alt='foto') -%}
+{% if path %}<a href="{{ url_for('static', filename='uploads/' ~ path) }}" target="_blank"><img class="photo" src="{{ url_for('static', filename='uploads/' ~ path) }}" alt="{{ alt }}"></a>{% else %}<span class="muted">-</span>{% endif %}
+{%- endmacro %}

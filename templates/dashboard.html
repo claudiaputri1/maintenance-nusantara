@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% import "macros.html" as M %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><h1>Dashboard Monitoring</h1><span class="muted small">Ringkasan kondisi mesin, jadwal PM, downtime &amp; stok spare part · {{ today|tgl }}</span></div>
+  <div class="actions"><a class="btn acc" href="{{ url_for('scan') }}">📷 Scan QR Mesin</a></div>
+</div>
+
+<div class="grid g4 keep2">
+  <div class="card stat s-ok"><div class="muted small">Siap Operasi</div><div class="n">{{ ringkas['SIAP OPERASI'] }}</div></div>
+  <div class="card stat s-warn"><div class="muted small">Perlu Perawatan</div><div class="n">{{ ringkas['PERLU PERAWATAN'] }}</div></div>
+  <div class="card stat s-danger"><div class="muted small">Breakdown</div><div class="n">{{ ringkas['BREAKDOWN'] }}</div></div>
+  <div class="card stat s-info"><div class="muted small">Tiket LMt Aktif</div><div class="n">{{ tiket_aktif|length }}</div></div>
+</div>
+
+{% if breakdown %}
+<div class="card" style="border-color:#f2a5a5;background:#fff8f8">
+  <h2 style="color:var(--danger)">🚨 Notifikasi Breakdown Aktif</h2>
+  {% for b in breakdown %}
+    <div style="padding:.3rem 0;border-bottom:1px solid #f4d0d0">
+      <b>{{ b.kode_mesin }}</b> — {{ b.nama_mesin }}
+      {% if b.lmt_id %}· tiket <a href="{{ url_for('lmt_detail', id=b.lmt_id) }}">{{ b.no_lmt }}</a> {{ M.st(b.status_tiket) }}
+      {% else %}· <span class="muted">belum ada tiket</span>
+        <a class="btn sm danger" href="{{ url_for('izin_baru', mesin=b.kode_mesin, jenis='Breakdown') }}">Terbitkan Izin Kerja &amp; Mulai Perbaikan</a>{% endif %}
+    </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<h2>Status Mesin</h2>
+<div class="grid g3">
+  {% for m in mesin %}
+  <a class="card mcard {{ m.status.split()[0] }}" href="{{ url_for('mesin_detail', kode=m.kode_mesin) }}">
+    <div style="display:flex;justify-content:space-between;gap:.5rem"><b>{{ m.kode_mesin }}</b>{{ M.st(m.status) }}</div>
+    <div>{{ m.nama_mesin }}</div>
+    <div class="muted small">{{ m.lokasi }} · {{ m.kapasitas }}</div>
+    <div class="small" style="margin-top:.4rem">PM berikutnya: {{ m.tgl_servis_berikutnya|tgl }} {{ M.pm(m.pm) }}</div>
+  </a>
+  {% endfor %}
+</div>
+
+<div class="grid g2">
+  <div class="card">
+    <h2>🗓 Jadwal PM Mendekati / Terlambat</h2>
+    {% if pm_due %}
+    <div class="tablewrap"><table>
+      <tr><th>Mesin</th><th>PM Berikutnya</th><th>Status</th><th></th></tr>
+      {% for m in pm_due %}
+      <tr class="{{ 'row-danger' if m.pm.kelas=='danger' else 'row-warn' }}">
+        <td><b>{{ m.kode_mesin }}</b><br><span class="small muted">{{ m.nama_mesin }}</span></td>
+        <td>{{ m.tgl_servis_berikutnya|tgl }}</td><td>{{ M.pm(m.pm) }}</td>
+        <td><a class="btn sm" href="{{ url_for('izin_baru', mesin=m.kode_mesin, jenis='Preventive') }}">Mulai PM</a></td>
+      </tr>{% endfor %}
+    </table></div>
+    {% else %}<p class="muted">Tidak ada PM yang jatuh tempo dalam 7 hari ke depan. ✔</p>{% endif %}
+  </div>
+
+  <div class="card">
+    <h2>⏱ Rekap Downtime</h2>
+    <div class="tablewrap"><table>
+      <tr><th>Mesin</th><th class="num">LMt</th><th class="num">BD</th><th class="num">Bulan ini</th><th class="num">Total (mnt)</th></tr>
+      {% for d in downtime %}
+      <tr><td><b>{{ d.kode_mesin }}</b>
+          <div class="bar"><i style="width:{{ (d.total / max_dt * 100)|round|int }}%"></i></div></td>
+        <td class="num">{{ d.jml_lmt }}</td><td class="num">{{ d.jml_bd }}</td>
+        <td class="num">{{ d.bulan_ini }}</td><td class="num"><b>{{ d.total }}</b></td></tr>
+      {% endfor %}
+    </table></div>
+    <p class="hint">BD = jumlah breakdown. "Bulan ini" = {{ bulan }}.</p>
+  </div>
+</div>
+
+<div class="card">
+  <h2>📦 Peringatan Stok Spare Part (≤ Reorder Point)</h2>
+  {% if stok_alert %}
+  <div class="tablewrap"><table>
+    <tr><th>Part</th><th class="num">Stok</th><th class="num">Safety</th><th class="num">ROP</th><th>Status</th><th class="num">Saran Order</th><th></th></tr>
+    {% for s in stok_alert %}
+    <tr class="{{ 'row-danger' if s.status_rop in ('STOK MINUS','DI BAWAH SAFETY STOCK') else 'row-warn' }}">
+      <td><b>{{ s.kode_part }}</b> {{ s.nama_part }}</td><td class="num">{{ s.stok }} {{ s.satuan }}</td>
+      <td class="num">{{ s.safety_stock }}</td><td class="num">{{ s.reorder_point }}</td><td>{{ M.st(s.status_rop) }}</td>
+      <td class="num"><b>{{ s.saran_order }}</b> {{ s.satuan }}</td>
+      <td>{% if user.role in ('supervisor','admin_gudang') %}<a class="btn sm" href="{{ url_for('restock', kode=s.kode_part) }}">Restock</a>{% endif %}</td>
+    </tr>{% endfor %}
+  </table></div>
+  <p class="hint">Saran order = (ROP × 2) − stok saat ini, mengikuti rumus pada Excel acuan.</p>
+  {% else %}<p class="muted">Semua stok di atas Reorder Point. ✔</p>{% endif %}
+</div>
+
+{% if tiket_aktif %}
+<div class="card">
+  <h2>🛠 Tiket LMt Belum Selesai</h2>
+  <div class="tablewrap"><table>
+    <tr><th>No. LMt</th><th>Mesin</th><th>Jenis</th><th>Status</th><th>Teknisi</th></tr>
+    {% for t in tiket_aktif %}<tr>
+      <td><a href="{{ url_for('lmt_detail', id=t.id) }}">{{ t.no_lmt }}</a></td><td>{{ t.kode_mesin }}</td>
+      <td>{{ t.jenis }}</td><td>{{ M.st(t.status) }}</td><td>{{ t.teknisi }}</td></tr>{% endfor %}
+  </table></div>
+</div>
+{% endif %}
+{% endblock %}

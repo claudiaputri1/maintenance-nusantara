@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% import "macros.html" as M %}
+{% block title %}{{ m.kode_mesin }}{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><h1>{{ m.kode_mesin }} — {{ m.nama_mesin }}</h1><span class="muted small">{{ m.proses }}</span></div>
+  <div>{{ M.st(m.status) }}</div>
+</div>
+
+<div class="card">
+  <h2>⚡ Aksi Cepat</h2>
+  <div class="actions">
+    <a class="btn" href="{{ url_for('lch_baru', mesin=m.kode_mesin) }}">✅ Lembar Cek Harian</a>
+    <a class="btn" href="{{ url_for('izin_baru', mesin=m.kode_mesin) }}">🔒 Izin Kerja &amp; LOTO</a>
+    <a class="btn acc" href="{{ url_for('lmt_baru', mesin=m.kode_mesin) }}">🛠 Buat LMt</a>
+    <a class="btn ghost" href="{{ url_for('lch_list', mesin=m.kode_mesin) }}">Riwayat LCH</a>
+    <a class="btn ghost" href="{{ url_for('qr_png', kode=m.kode_mesin) }}" target="_blank">Lihat QR</a>
+  </div>
+  {% if izin %}<p class="flash warn" style="margin-top:.7rem">🔒 Izin Kerja <b>{{ izin.no_izin }}</b> sedang AKTIF (gembok {{ izin.no_gembok }}). LOTO dilepas otomatis saat tiket LMt ditutup.</p>{% endif %}
+</div>
+
+<div class="grid g2">
+  <div class="card">
+    <h2>Profil Mesin</h2>
+    <dl class="kv">
+      <dt>Kapasitas standar</dt><dd>{{ m.kapasitas }}</dd>
+      <dt>Lokasi area</dt><dd>{{ m.lokasi }}</dd>
+      <dt>Status real-time</dt><dd>{{ M.st(m.status) }}</dd>
+      <dt>Keterangan</dt><dd>{{ m.keterangan or '-' }}</dd>
+    </dl>
+    <h3>Jadwal Preventive Maintenance</h3>
+    <dl class="kv">
+      <dt>Interval servis</dt><dd>{{ m.interval_servis_hari }} hari</dd>
+      <dt>Servis terakhir</dt><dd>{{ m.tgl_servis_terakhir|tgl }}</dd>
+      <dt>Servis berikutnya</dt><dd>{{ m.tgl_servis_berikutnya|tgl }} {{ M.pm(pm) }}</dd>
+    </dl>
+  </div>
+  <div class="card center">
+    <h2>QR Code</h2>
+    <img class="qrimg" src="{{ url_for('qr_png', kode=m.kode_mesin) }}" alt="QR {{ m.kode_mesin }}">
+    <div class="mono small muted">{{ m.kode_mesin }}</div>
+  </div>
+</div>
+
+{% if tiket %}
+<div class="card"><h2>Tiket LMt Berjalan</h2>
+  {% for t in tiket %}<div><a href="{{ url_for('lmt_detail', id=t.id) }}"><b>{{ t.no_lmt }}</b></a> · {{ t.jenis }} · {{ M.st(t.status) }}</div>{% endfor %}</div>
+{% endif %}
+
+<div class="card"><h2>Spare Part Terkait</h2>
+  <div class="tablewrap"><table>
+    <tr><th>Kode</th><th>Nama</th><th>Rak</th><th class="num">Stok</th><th class="num">ROP</th><th>Status</th></tr>
+    {% for p in parts %}<tr><td>{{ p.kode_part }}</td><td>{{ p.nama_part }}</td><td class="small">{{ p.lokasi_rak }}</td>
+      <td class="num"><b>{{ p.stok }}</b> {{ p.satuan }}</td><td class="num">{{ p.reorder_point }}</td><td>{{ M.st(p.status_rop) }}</td></tr>
+    {% else %}<tr><td colspan="6" class="muted">Belum ada part terkait.</td></tr>{% endfor %}
+  </table></div></div>
+
+<div class="grid g2">
+  <div class="card"><h2>LCH Terakhir</h2>
+    <div class="tablewrap"><table><tr><th>No. Dokumen</th><th>Tanggal</th><th>Hasil</th></tr>
+      {% for l in lch %}<tr><td><a href="{{ url_for('lch_detail', id=l.id) }}">{{ l.no_dokumen }}</a></td><td>{{ l.tanggal|tgl }}</td><td>{{ M.st(l.status_hasil) }}</td></tr>
+      {% else %}<tr><td colspan="3" class="muted">Belum ada.</td></tr>{% endfor %}</table></div></div>
+  <div class="card"><h2>LMt Terakhir</h2>
+    <div class="tablewrap"><table><tr><th>No. LMt</th><th>Jenis</th><th>Downtime</th><th>Status</th></tr>
+      {% for l in lmt %}<tr><td><a href="{{ url_for('lmt_detail', id=l.id) }}">{{ l.no_lmt }}</a></td><td>{{ l.jenis }}</td><td>{{ l.downtime_menit }} mnt</td><td>{{ M.st(l.status) }}</td></tr>
+      {% else %}<tr><td colspan="4" class="muted">Belum ada.</td></tr>{% endfor %}</table></div></div>
+</div>
+{% endblock %}

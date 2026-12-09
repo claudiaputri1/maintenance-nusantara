@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Scan QR{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Scan QR Code Mesin</h1>
+  <span class="muted small">Arahkan kamera ke label QR di mesin, atau ketik kode mesin secara manual.</span></div></div>
+
+<div class="grid g2">
+  <div class="card">
+    <h2>📷 Scanner Kamera</h2>
+    <div id="reader"></div>
+    <p id="camMsg" class="hint center"></p>
+    <div class="actions" style="justify-content:center">
+      <button class="btn" id="btnStart" type="button">Mulai Kamera</button>
+      <button class="btn ghost" id="btnStop" type="button" disabled>Stop</button>
+    </div>
+    <p class="hint center">Kamera browser hanya aktif di <b>HTTPS</b> atau <b>localhost</b>. Jika tidak bisa, pakai input manual.</p>
+  </div>
+
+  <div class="card">
+    <h2>⌨ Input Manual</h2>
+    <form id="manual" autocomplete="off">
+      <label for="kode">Kode Mesin</label>
+      <input type="text" id="kode" list="daftar" placeholder="mis. MSN-TH01" required style="text-transform:uppercase">
+      <datalist id="daftar">{% for m in mesin %}<option value="{{ m.kode_mesin }}">{{ m.nama_mesin }}</option>{% endfor %}</datalist>
+      <p><button class="btn acc">Buka Detail Mesin</button></p>
+    </form>
+    <div id="result" class="flash danger" style="display:none"></div>
+    <h3>Pilih cepat</h3>
+    <div class="actions">{% for m in mesin %}<a class="btn ghost sm" href="{{ url_for('mesin_detail', kode=m.kode_mesin) }}">{{ m.kode_mesin }}</a>{% endfor %}</div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/html5-qrcode.min.js') }}"></script>
+<script>
+(function () {
+  const result = document.getElementById("result"), msg = document.getElementById("camMsg");
+  const btnStart = document.getElementById("btnStart"), btnStop = document.getElementById("btnStop");
+  let scanner = null, busy = false;
+
+  // Isi QR bisa "MSN-TH01" atau URL ".../mesin/MSN-TH01" -> ambil kode di ujung
+  function ekstrakKode(teks) {
+    let t = String(teks).trim().split(/[?#]/)[0].replace(/\/+$/, "");
+    return t.split("/").pop().toUpperCase();
+  }
+
+  async function buka(teks) {
+    if (busy) return; busy = true;
+    const kode = ekstrakKode(teks);
+    try {
+      const res = await fetch("/api/mesin/" + encodeURIComponent(kode));
+      const data = await res.json();
+      if (data.ok) { if (scanner) { try { await scanner.stop(); } catch (e) {} } window.location = data.url; return; }
+      result.textContent = data.pesan; result.style.display = "block";
+    } catch (e) { result.textContent = "Gagal menghubungi server."; result.style.display = "block"; }
+    busy = false;
+  }
+
+  document.getElementById("manual").addEventListener("submit", e => { e.preventDefault(); buka(document.getElementById("kode").value); });
+
+  btnStart.addEventListener("click", async () => {
+    if (typeof Html5Qrcode === "undefined") { msg.textContent = "Library scanner belum termuat."; return; }
+    if (!window.isSecureContext) { msg.textContent = "Kamera butuh HTTPS atau localhost. Gunakan input manual."; return; }
+    try {
+      scanner = new Html5Qrcode("reader");
+      await scanner.start({ facingMode: "environment" }, { fps: 10, qrbox: { width: 240, height: 240 } },
+        txt => buka(txt), () => {});
+      btnStart.disabled = true; btnStop.disabled = false; msg.textContent = "Kamera aktif…";
+    } catch (err) { msg.textContent = "Kamera tidak dapat dibuka: " + err; }
+  });
+  btnStop.addEventListener("click", async () => {
+    if (scanner) { await scanner.stop(); scanner.clear(); }
+    btnStart.disabled = false; btnStop.disabled = true; msg.textContent = "Kamera dihentikan.";
+  });
+})();
+</script>
+{% endblock %}

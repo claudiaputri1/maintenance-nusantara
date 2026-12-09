@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% import "macros.html" as M %}
+{% block title %}LMt Baru{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Buat Laporan Maintenance (LMt)</h1></div></div>
+
+<form method="get" class="card row" style="align-items:end">
+  <div><label for="mesin">Mesin</label>
+    <select id="mesin" name="mesin" onchange="this.form.submit()"><option value="">— pilih mesin —</option>
+      {% for d in daftar %}<option value="{{ d.kode_mesin }}" {{ 'selected' if d.kode_mesin==kode }}>{{ d.kode_mesin }} — {{ d.nama_mesin }}</option>{% endfor %}</select></div>
+  <input type="hidden" name="jenis" value="{{ jenis }}">
+</form>
+
+{% if kode %}
+  {% if not izin %}
+  <div class="card" style="border-color:#f0cd7a;background:#fffaf0">
+    <h2>🔒 Izin Kerja &amp; LOTO belum ada</h2>
+    <p>LMt untuk <b>{{ kode }}</b> hanya dapat dibuat setelah Izin Kerja &amp; LOTO diterbitkan (aturan K3).</p>
+    <a class="btn acc" href="{{ url_for('izin_baru', mesin=kode, jenis=jenis) }}">Terbitkan Izin Kerja &amp; LOTO</a>
+  </div>
+  {% else %}
+  <form method="post" class="card">
+    <input type="hidden" name="mesin" value="{{ kode }}">
+    <p class="flash ok">🔒 Izin Kerja <b>{{ izin.no_izin }}</b> aktif · gembok {{ izin.no_gembok }} · pekerjaan {{ izin.jenis_pekerjaan }}</p>
+    <div class="row">
+      <div><label for="jenis">Jenis pekerjaan</label>
+        <select id="jenis" name="jenis" required>{% for j in JENIS_KERJA %}<option {{ 'selected' if j==(form.get('jenis') or jenis or izin.jenis_pekerjaan) }}>{{ j }}</option>{% endfor %}</select></div>
+      <div><label for="ref_lch">Ref. No. LCH (opsional)</label>
+        <select id="ref_lch" name="ref_lch"><option value="">— tanpa referensi —</option>
+          {% for r in ref_lch %}<option value="{{ r.no_dokumen }}" {{ 'selected' if form.get('ref_lch')==r.no_dokumen }}>{{ r.no_dokumen }} ({{ r.tanggal|tgl }} · {{ r.status_hasil }})</option>{% endfor %}</select></div>
+    </div>
+    <label for="deskripsi">Deskripsi kerusakan / temuan / pekerjaan</label>
+    <textarea id="deskripsi" name="deskripsi" required>{{ form.get('deskripsi','') }}</textarea>
+    <p class="hint">Akar masalah, tindakan, spare part, dan foto bukti diisi pada halaman tiket setelah LMt dibuat.</p>
+    <p><button class="btn acc">Buat Tiket (Open)</button></p>
+  </form>
+  {% endif %}
+{% endif %}
+{% endblock %}

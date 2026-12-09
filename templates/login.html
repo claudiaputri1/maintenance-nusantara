@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Masuk{% endblock %}
+{% block content %}
+<div class="loginbox card">
+  <h1>Masuk</h1>
+  <p class="muted">Sistem Maintenance &amp; Spare Part — Pabrik Cup Plastik</p>
+  <form method="post">
+    <label for="username">Username</label>
+    <input type="text" id="username" name="username" autofocus required autocomplete="username">
+    <label for="password">Password</label>
+    <input type="password" id="password" name="password" required autocomplete="current-password">
+    <p><button class="btn" style="width:100%">Masuk</button></p>
+  </form>
+  <details class="small muted"><summary>Akun demo</summary>
+    <p>admin / admin123 (supervisor)<br>rama / rama123 &amp; dika / dika123 (teknisi)<br>rina / rina123 (admin gudang)</p>
+  </details>
+</div>
+{% endblock %}

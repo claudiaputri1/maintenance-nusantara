@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% import "macros.html" as M %}
+{% block title %}{{ h.no_dokumen }}{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>{{ h.no_dokumen }}</h1><span class="muted small">Lembar Cek Harian</span></div>
+  <div class="actions">{{ M.st(h.status_hasil) }} <a class="btn ghost" href="{{ url_for('lch_print', id=h.id) }}">🖨 Cetak</a></div></div>
+<div class="card">
+  <dl class="kv">
+    <dt>Mesin</dt><dd><a href="{{ url_for('mesin_detail', kode=h.kode_mesin) }}">{{ h.kode_mesin }}</a> — {{ h.nama_mesin }}</dd>
+    <dt>Tanggal / Shift</dt><dd>{{ h.tanggal|tgl }} · {{ h.shift }}</dd>
+    <dt>Teknisi</dt><dd>{{ h.teknisi }}</dd>
+    <dt>Catatan</dt><dd>{{ h.catatan or '-' }}</dd>
+  </dl>
+</div>
+<div class="card tablewrap"><table>
+  <tr><th>No</th><th>Komponen</th><th>Standar</th><th>Kondisi</th><th>Temuan</th></tr>
+  {% for d in det %}<tr class="{{ 'row-danger' if d.kondisi=='NG' }}"><td>{{ loop.index }}</td><td>{{ d.komponen }}</td><td class="small">{{ d.standar }}</td>
+    <td>{{ M.st(d.kondisi) }} {% if d.tingkat %}{{ M.st(d.tingkat) }}{% endif %}</td><td>{{ d.temuan }}</td></tr>{% endfor %}
+</table></div>
+{% if h.status_hasil != 'SIAP OPERASI' %}
+<a class="btn acc" href="{{ url_for('izin_baru', mesin=h.kode_mesin, jenis='Breakdown' if h.status_hasil=='BREAKDOWN' else 'Terjadwal') }}">Lanjut: Izin Kerja &amp; LOTO untuk perbaikan</a>
+{% endif %}
+{% endblock %}

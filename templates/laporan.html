@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Laporan & Export{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Laporan &amp; Export</h1><span class="muted small">Unduh data ke Excel (.xlsx) atau cetak dokumen PDF</span></div></div>
+<div class="grid g2">
+  <div class="card">
+    <h2>📊 Excel (.xlsx)</h2>
+    <p><a class="btn" href="{{ url_for('export_mesin') }}">Rekap Mesin &amp; Jadwal PM</a></p>
+    <p><a class="btn" href="{{ url_for('export_stok') }}">Rekap Stok, Safety Stock &amp; ROP</a></p>
+    <form method="get" action="{{ url_for('export_log') }}">
+      <h3>Log LCH · LMt · Mutasi · Opname (4 sheet)</h3>
+      <div class="row"><div><label for="dari">Dari tanggal</label><input type="date" id="dari" name="dari"></div>
+        <div><label for="sampai">Sampai tanggal</label><input type="date" id="sampai" name="sampai"></div></div>
+      <p><button class="btn acc">Unduh Log</button> <span class="hint">Kosongkan tanggal untuk semua data.</span></p>
+    </form>
+  </div>
+  <div class="card">
+    <h2>🖨 Cetak / PDF</h2>
+    <p><a class="btn ghost" href="{{ url_for('qr_sheet') }}">Lembar Label QR Code Mesin</a> <a class="btn ghost sm" href="{{ url_for('qr_sheet_pdf') }}">PDF</a></p>
+    <p><a class="btn ghost" href="{{ url_for('lmt_list') }}">Form LMt / Bukti Ambil Part</a><br><span class="hint">Buka tiket LMt → tombol Form Cetak / PDF.</span></p>
+    <p><a class="btn ghost" href="{{ url_for('opname') }}">Berita Acara Stock Opname</a><br><span class="hint">Lihat Riwayat Stock Opname → Cetak / PDF.</span></p>
+  </div>
+</div>
+{% endblock %}

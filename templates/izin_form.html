@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Izin Kerja & LOTO{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>🔒 Izin Kerja &amp; Safety LOTO</h1>
+  <span class="muted small">Lockout–Tagout: mesin harus terisolasi sebelum perbaikan/PM. Semua poin wajib dipenuhi.</span></div></div>
+<form method="post" enctype="multipart/form-data" class="card">
+  <div class="row">
+    <div><label for="kode_mesin">Mesin</label>
+      <select id="kode_mesin" name="kode_mesin" required>
+        <option value="">— pilih mesin —</option>
+        {% for d in daftar %}<option value="{{ d.kode_mesin }}" {{ 'selected' if d.kode_mesin==kode }}>{{ d.kode_mesin }} — {{ d.nama_mesin }}</option>{% endfor %}
+      </select></div>
+    <div><label for="jenis_pekerjaan">Jenis pekerjaan</label>
+      <select id="jenis_pekerjaan" name="jenis_pekerjaan" required>
+        <option value="">— pilih —</option>
+        {% for j in JENIS_KERJA %}<option {{ 'selected' if j==jenis }}>{{ j }}</option>{% endfor %}
+      </select></div>
+  </div>
+
+  <h3>Checklist K3 &amp; LOTO</h3>
+  <label class="check"><input type="checkbox" name="isolasi_listrik" required> Sumber listrik mesin telah diisolasi (MCB/isolator OFF &amp; terverifikasi tidak ada tegangan)</label>
+  <label class="check"><input type="checkbox" name="isolasi_pneumatik" required> Tekanan pneumatik/hidrolik telah dibuang (valve ditutup, tekanan residu 0 Bar)</label>
+  <label class="check"><input type="checkbox" name="gembok_terpasang" required> Gembok &amp; tag LOTO sudah terpasang pada titik isolasi</label>
+  <label class="check"><input type="checkbox" name="apd_lengkap" required> APD lengkap dipakai (sarung tangan, sepatu safety, kacamata, penutup telinga)</label>
+
+  <div class="row">
+    <div><label for="no_gembok">Nomor gembok / tag LOTO</label><input type="text" id="no_gembok" name="no_gembok" required placeholder="mis. LOTO-017"></div>
+    <div><label for="foto_loto">Foto bukti LOTO (wajib)</label>
+      <input type="file" id="foto_loto" name="foto_loto" accept="image/*" capture="environment" required data-preview="prev"></div>
+  </div>
+  <img id="prev" class="photo" style="display:none;margin-top:.5rem" alt="pratinjau">
+  <p class="hint">Petugas: {{ user.nama }}. Hanya satu izin AKTIF yang diperbolehkan per mesin; izin otomatis SELESAI saat tiket LMt ditutup.</p>
+  <p><button class="btn acc">Terbitkan Izin Kerja</button> <a class="btn ghost" href="{{ url_for('izin_list') }}">Batal</a></p>
+</form>
+{% endblock %}

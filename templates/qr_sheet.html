@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Label QR Mesin{% endblock %}
+{% block content %}
+<div class="actions noprint" style="margin-bottom:.8rem">
+  <button class="btn" onclick="window.print()">🖨 Cetak Label</button>
+  <a class="btn ghost" href="{{ url_for('qr_sheet_pdf') }}">Unduh PDF</a>
+  <a class="btn ghost" href="{{ url_for('mesin_list') }}">← Mesin</a>
+</div>
+<div class="labels">
+  {% for m in rows %}
+  <div class="label">
+    <img src="{{ url_for('qr_png', kode=m.kode_mesin) }}" alt="QR {{ m.kode_mesin }}">
+    <div><b>{{ m.kode_mesin }}</b><br>{{ m.nama_mesin }}<br><span class="small">{{ m.lokasi }}</span><br><span class="small muted">Scan di menu “Scan QR”</span></div>
+  </div>{% endfor %}
+</div>
+{% endblock %}

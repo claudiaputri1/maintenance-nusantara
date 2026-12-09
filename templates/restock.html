@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Restock{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Restock Spare Part (Masuk)</h1></div></div>
+<form method="post" class="card" style="max-width:640px">
+  <label for="kode_part">Spare part</label>
+  <select id="kode_part" name="kode_part" required data-stokinfo="stokinfo">
+    <option value="">— pilih part —</option>
+    {% for p in parts %}<option value="{{ p.kode_part }}" data-stok="{{ p.stok }}" data-satuan="{{ p.satuan }}" {{ 'selected' if p.kode_part==kode }}>{{ p.kode_part }} — {{ p.nama_part }} (stok {{ p.stok }}, ROP {{ p.reorder_point }})</option>{% endfor %}
+  </select><div class="hint" id="stokinfo"></div>
+  <div class="row">
+    <div><label for="qty">Jumlah masuk</label><input type="number" id="qty" name="qty" min="1" required></div>
+    <div><label for="tanggal">Tanggal</label><input type="date" id="tanggal" name="tanggal" value="{{ today }}" max="{{ today }}"></div>
+  </div>
+  <div class="row">
+    <div><label for="no_dokumen">No. dokumen (PO / surat jalan)</label><input type="text" id="no_dokumen" name="no_dokumen" placeholder="kosongkan = otomatis RST/…"></div>
+    <div><label for="harga">Harga satuan (Rp) — opsional</label><input type="number" id="harga" name="harga" min="0" placeholder="default harga master"></div>
+  </div>
+  <label for="keterangan">Keterangan</label><input type="text" id="keterangan" name="keterangan" placeholder="mis. pembelian dari supplier X">
+  <p><button class="btn acc">Simpan Restock</button> <a class="btn ghost" href="{{ url_for('gudang') }}">Batal</a></p>
+</form>
+{% endblock %}

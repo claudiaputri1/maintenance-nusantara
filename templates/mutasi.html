@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% import "macros.html" as M %}
+{% block title %}Riwayat Mutasi{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Riwayat Mutasi Stok</h1></div><a class="btn ghost" href="{{ url_for('gudang') }}">← Gudang</a></div>
+<form class="card row" method="get" style="align-items:end">
+  <div><label for="kode_part">Part</label><select id="kode_part" name="kode_part"><option value="">Semua</option>
+    {% for p in parts %}<option value="{{ p.kode_part }}" {{ 'selected' if p.kode_part==kode }}>{{ p.kode_part }} — {{ p.nama_part }}</option>{% endfor %}</select></div>
+  <div><label for="jenis">Jenis</label><select id="jenis" name="jenis"><option value="">Semua</option>
+    {% for j in ['MASUK','KELUAR','ADJUSTMENT'] %}<option {{ 'selected' if j==jenis }}>{{ j }}</option>{% endfor %}</select></div>
+  <div style="flex:0 0 auto"><button class="btn">Terapkan</button></div>
+</form>
+<div class="card tablewrap"><table>
+  <tr><th>Tanggal</th><th>No. Dokumen</th><th>Jenis</th><th>Part</th><th class="num">Qty</th><th>Mesin / LMt</th><th>Oleh</th><th>Keterangan</th></tr>
+  {% for r in rows %}<tr><td>{{ r.tanggal|tgl }}</td><td>{{ r.no_dokumen }}</td><td>{{ M.st(r.jenis) }}</td>
+    <td>{{ r.kode_part }} — {{ r.nama_part }}</td>
+    <td class="num"><b>{{ ('-' ~ r.qty) if r.jenis=='KELUAR' else ('+' ~ r.qty if r.qty>0 else r.qty) }}</b> {{ r.satuan }}</td>
+    <td>{{ r.kode_mesin or '-' }}{% if r.lmt_id %}<br><a class="small" href="{{ url_for('lmt_detail', id=r.lmt_id) }}">{{ r.no_lmt }}</a>{% endif %}</td>
+    <td>{{ r.oleh or '-' }}</td><td class="small">{{ r.keterangan or '' }}</td></tr>
+  {% else %}<tr><td colspan="8" class="muted">Tidak ada mutasi.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

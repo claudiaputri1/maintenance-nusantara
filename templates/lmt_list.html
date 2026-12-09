@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% import "macros.html" as M %}
+{% block title %}LMt{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Laporan Maintenance (LMt) / Work Order</h1></div>
+  <div class="actions"><a class="btn acc" href="{{ url_for('lmt_baru') }}">+ LMt Baru</a></div></div>
+<div class="card actions">
+  <a class="btn sm {{ '' if not st else 'ghost' }}" href="{{ url_for('lmt_list') }}">Semua</a>
+  {% for s in STATUS_TIKET %}<a class="btn sm {{ '' if st==s else 'ghost' }}" href="{{ url_for('lmt_list', status=s) }}">{{ s }}</a>{% endfor %}
+</div>
+<div class="card tablewrap"><table>
+  <tr><th>No. LMt</th><th>Tanggal</th><th>Mesin</th><th>Jenis</th><th>Deskripsi</th><th class="num">Downtime</th><th>Status</th><th></th></tr>
+  {% for r in rows %}<tr>
+    <td><a href="{{ url_for('lmt_detail', id=r.id) }}">{{ r.no_lmt }}</a></td><td>{{ r.tanggal|tgl }}</td>
+    <td>{{ r.kode_mesin }}<br><span class="small muted">{{ r.nama_mesin }}</span></td><td>{{ r.jenis }}</td>
+    <td class="small">{{ r.deskripsi[:90] }}{{ '…' if r.deskripsi|length>90 }}</td><td class="num">{{ r.downtime_menit }} mnt</td>
+    <td>{{ M.st(r.status) }}</td><td><a class="btn sm ghost" href="{{ url_for('lmt_print', id=r.id) }}">Cetak</a></td></tr>
+  {% else %}<tr><td colspan="8" class="muted">Belum ada LMt.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

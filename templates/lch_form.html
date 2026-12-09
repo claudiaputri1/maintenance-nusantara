@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% import "macros.html" as M %}
+{% block title %}Isi LCH{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Lembar Cek Harian (LCH)</h1></div></div>
+
+{% if not m %}
+<form class="card" method="get">
+  <h2>Pilih mesin yang dicek</h2>
+  <select name="mesin" required>{% for d in daftar %}<option value="{{ d.kode_mesin }}">{{ d.kode_mesin }} — {{ d.nama_mesin }} ({{ d.status }})</option>{% endfor %}</select>
+  <p><button class="btn">Lanjut</button> <a class="btn ghost" href="{{ url_for('scan') }}">Scan QR</a></p>
+</form>
+{% else %}
+<form method="post" class="card">
+  <input type="hidden" name="mesin" value="{{ m.kode_mesin }}">
+  <div class="row">
+    <div><label>Mesin</label><input type="text" value="{{ m.kode_mesin }} — {{ m.nama_mesin }}" disabled></div>
+    <div><label for="tanggal">Tanggal cek</label><input type="date" id="tanggal" name="tanggal" value="{{ form.get('tanggal', today) }}" max="{{ today }}"></div>
+    <div><label for="shift">Shift / jam cek</label><select id="shift" name="shift">{% for s in SHIFT %}<option {{ 'selected' if form.get('shift')==s }}>{{ s }}</option>{% endfor %}</select></div>
+    <div><label>Teknisi</label><input type="text" value="{{ user.nama }}" disabled></div>
+  </div>
+  <p>Status mesin saat ini: {{ M.st(m.status) }}</p>
+  <div class="actions" style="margin:.6rem 0"><button class="btn ghost sm" type="button" id="allOk">Tandai semua OK</button></div>
+
+  {% for it in items %}
+  <div class="lch-item">
+    <div><b>{{ it.urutan }}. {{ it.komponen }}</b><br><span class="small muted">Standar: {{ it.standar }}</span></div>
+    <div style="margin-top:.4rem" class="seg">
+      <input type="radio" id="ok{{ it.id }}" name="k_{{ it.id }}" value="OK" {{ 'checked' if form.get('k_' ~ it.id)=='OK' }} required><label for="ok{{ it.id }}">OK</label>
+      <input type="radio" id="ng{{ it.id }}" name="k_{{ it.id }}" value="NG" {{ 'checked' if form.get('k_' ~ it.id)=='NG' }}><label for="ng{{ it.id }}">NG</label>
+    </div>
+    <div class="ng-extra">
+      <div class="row">
+        <div style="flex:0 0 280px"><label>Tingkat temuan</label>
+          <select name="t_{{ it.id }}">
+            <option value="RINGAN" {{ 'selected' if form.get('t_' ~ it.id)!='BERAT' }}>Ringan → PERLU PERAWATAN</option>
+            <option value="BERAT" {{ 'selected' if form.get('t_' ~ it.id)=='BERAT' }}>Berat / mesin tidak layak → BREAKDOWN</option>
+          </select></div>
+        <div><label>Catatan temuan (wajib untuk NG)</label>
+          <textarea name="f_{{ it.id }}" rows="2" placeholder="Jelaskan temuan…">{{ form.get('f_' ~ it.id, '') }}</textarea></div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+
+  <label for="catatan">Catatan / rekomendasi umum (opsional)</label>
+  <textarea id="catatan" name="catatan">{{ form.get('catatan', '') }}</textarea>
+  <p class="hint">Jika ada komponen NG, status mesin akan otomatis menjadi <b>PERLU PERAWATAN</b> (ringan) atau <b>BREAKDOWN</b> (berat).</p>
+  <p><button class="btn acc">Simpan LCH</button> <a class="btn ghost" href="{{ url_for('mesin_detail', kode=m.kode_mesin) }}">Batal</a></p>
+</form>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% import "macros.html" as M %}
+{% block title %}Daftar Mesin{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Daftar Mesin</h1><span class="muted small">Master mesin &amp; jadwal servis berkala</span></div>
+  <div class="actions"><a class="btn ghost" href="{{ url_for('qr_sheet') }}">🏷 Label QR (cetak)</a>
+  <a class="btn ghost" href="{{ url_for('qr_sheet_pdf') }}">PDF Label QR</a></div></div>
+<div class="card tablewrap"><table>
+  <tr><th>Kode</th><th>Nama / Proses</th><th>Lokasi</th><th>Kapasitas</th><th>Status</th><th>Interval</th><th>Servis Terakhir</th><th>Berikutnya</th><th>QR</th></tr>
+  {% for m in rows %}<tr>
+    <td><a href="{{ url_for('mesin_detail', kode=m.kode_mesin) }}"><b>{{ m.kode_mesin }}</b></a></td>
+    <td>{{ m.nama_mesin }}<br><span class="small muted">{{ m.proses }}</span></td><td>{{ m.lokasi }}</td><td>{{ m.kapasitas }}</td>
+    <td>{{ M.st(m.status) }}</td><td>{{ m.interval_servis_hari }} hari</td><td>{{ m.tgl_servis_terakhir|tgl }}</td>
+    <td>{{ m.tgl_servis_berikutnya|tgl }}<br>{{ M.pm(m.pm) }}</td>
+    <td><img src="{{ url_for('qr_png', kode=m.kode_mesin) }}" width="56" height="56" alt="QR {{ m.kode_mesin }}"></td>
+  </tr>{% endfor %}
+</table></div>
+{% endblock %}

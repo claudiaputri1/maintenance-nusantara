@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Cetak {{ l.no_lmt }}{% endblock %}
+{% block content %}
+<div class="actions noprint" style="margin-bottom:.8rem">
+  <button class="btn" onclick="window.print()">🖨 Cetak</button>
+  <a class="btn ghost" href="{{ url_for('lmt_pdf', id=l.id) }}">Unduh PDF</a>
+  <a class="btn ghost" href="{{ url_for('lmt_detail', id=l.id) }}">← Kembali</a>
+</div>
+<div class="doc">
+  <h1>PT CUP PLASTIK NUSANTARA</h1>
+  <div class="sub">Jl. Industri Pelangi No. 21, Surakarta, Jawa Tengah | Divisi Maintenance<br><b>LAPORAN MAINTENANCE (LMt) &amp; BUKTI AMBIL PART</b></div>
+  <table>
+    <tr><th>No. LMt</th><td>{{ l.no_lmt }}</td><th>Tanggal</th><td>{{ l.tanggal|tgl }}</td></tr>
+    <tr><th>Mesin</th><td>{{ l.kode_mesin }} — {{ l.nama_mesin }}</td><th>Jenis</th><td>{{ l.jenis }}</td></tr>
+    <tr><th>Ref. LCH</th><td>{{ l.ref_lch or '-' }}</td><th>Status</th><td>{{ l.status }}</td></tr>
+    <tr><th>Teknisi</th><td>{{ l.teknisi }}</td><th>Downtime</th><td>{{ l.downtime_menit }} menit</td></tr>
+  </table>
+  <h3>A. Deskripsi Kerusakan / Temuan</h3><p>{{ l.deskripsi }}</p>
+  <h3>B. Akar Masalah &amp; Tindakan Perbaikan</h3>
+  <p><b>Akar masalah:</b> {{ l.akar_masalah or '-' }}<br><b>Tindakan:</b> {{ l.tindakan or '-' }}</p>
+  <h3>C. Rincian Pemakaian Spare Part</h3>
+  <table><tr><th>No</th><th>Kode</th><th>Nama Spare Part</th><th>Sat.</th><th>Qty</th><th>No. Bukti Ambil (BPB)</th><th>Lokasi Rak</th></tr>
+    {% for p in parts %}<tr><td>{{ loop.index }}</td><td>{{ p.kode_part }}</td><td>{{ p.nama_part }}</td><td>{{ p.satuan }}</td><td>{{ p.qty }}</td><td>{{ p.no_dokumen }}</td><td>{{ p.lokasi_rak }}</td></tr>
+    {% else %}<tr><td colspan="7" class="center">— tidak ada pemakaian part —</td></tr>{% endfor %}</table>
+  <h3>D. Izin Kerja &amp; Safety LOTO</h3>
+  {% if izin %}<p>No. Izin <b>{{ izin.no_izin }}</b> · Gembok/Tag: <b>{{ izin.no_gembok }}</b> · Isolasi listrik: {{ 'Ya' if izin.isolasi_listrik else 'Tidak' }} · Isolasi pneumatik: {{ 'Ya' if izin.isolasi_pneumatik else 'Tidak' }} · Gembok terpasang: {{ 'Ya' if izin.gembok_terpasang else 'Tidak' }} · APD lengkap: {{ 'Ya' if izin.apd_lengkap else 'Tidak' }}</p>{% else %}<p>-</p>{% endif %}
+  <h3>E. Serah Terima (Handover) ke Produksi</h3>
+  <p>Diterima oleh: <b>{{ l.handover_ke or '-' }}</b> ({{ l.handover_waktu|tgl }})<br>Catatan: {{ l.handover_catatan or '-' }}</p>
+  <div class="sign">
+    <div>Teknisi Pelaksana<span>( {{ l.teknisi }} )</span></div>
+    <div>Admin Gudang (Penyerah Part)<span>( {{ (parts|selectattr('diserahkan_oleh')|map(attribute='diserahkan_oleh')|first) or '..............' }} )</span></div>
+    <div>Operator Produksi (Penerima)<span>( {{ l.handover_ke or '..............' }} )</span></div>
+    <div>Supervisor Maintenance<span>( .............. )</span></div>
+  </div>
+</div>
+{% endblock %}

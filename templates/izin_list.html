@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% import "macros.html" as M %}
+{% block title %}Izin Kerja & LOTO{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Izin Kerja &amp; Safety LOTO</h1><span class="muted small">Wajib diterbitkan sebelum perbaikan / PM dieksekusi</span></div>
+  <div class="actions"><a class="btn acc" href="{{ url_for('izin_baru') }}">+ Izin Kerja Baru</a></div></div>
+<div class="card tablewrap"><table>
+  <tr><th>No. Izin</th><th>Tanggal</th><th>Mesin</th><th>Pekerjaan</th><th>Gembok / Tag</th><th>Petugas</th><th>Status</th><th>LMt</th><th>Foto</th></tr>
+  {% for r in rows %}<tr>
+    <td>{{ r.no_izin }}</td><td>{{ r.tanggal|tgl }}</td><td>{{ r.kode_mesin }}</td><td>{{ r.jenis_pekerjaan }}</td><td>{{ r.no_gembok }}</td><td>{{ r.petugas }}</td>
+    <td>{{ M.st(r.status) }}</td><td>{{ r.no_lmt or '-' }}</td>
+    <td>{% if r.foto_loto %}<a href="{{ url_for('static', filename='uploads/' ~ r.foto_loto) }}" target="_blank">Lihat</a>{% else %}-{% endif %}</td></tr>
+  {% else %}<tr><td colspan="9" class="muted">Belum ada izin kerja.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}
