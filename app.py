@@ -21,8 +21,8 @@ import exports
 import qrutil
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-DB_PATH = os.path.join(BASE, "maintenance.db")
-UPLOAD_DIR = os.path.join(BASE, "static", "uploads")
+DB_PATH = os.environ.get("DB_PATH", os.path.join(BASE, "maintenance.db"))
+UPLOAD_DIR = os.environ.get("UPLOAD_DIR", os.path.join(BASE, "static", "uploads"))
 ALLOWED_EXT = {"png", "jpg", "jpeg", "webp"}
 
 app = Flask(__name__)
