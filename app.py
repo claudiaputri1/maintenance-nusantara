@@ -7,7 +7,7 @@ import os
 import re
 import shutil
 import uuid
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from functools import wraps
 
 from flask import (Flask, abort, flash, g, jsonify, redirect, render_template,
@@ -82,18 +82,29 @@ def q(sql, args=(), one=False):
     return (rows[0] if rows else None) if one else rows
 
 
+WIB = timezone(timedelta(hours=7))  # WIB = UTC+7 tetap (tanpa DST)
+
+
+def wib_now():
+    return datetime.now(WIB)
+
+
+def today_date():
+    return wib_now().date()
+
+
 def today():
-    return date.today().isoformat()
+    return today_date().isoformat()
 
 
 def now():
-    return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    return wib_now().strftime("%Y-%m-%d %H:%M:%S")
 
 
 def next_no(db, prefix_fmt, table, col):
     """Nomor dokumen berurutan per bulan, mis. LMt/2026/12/007.
     Dipanggil di dalam tx() agar tidak bentrok."""
-    ym = date.today()
+    ym = today_date()
     prefix = prefix_fmt.format(y=ym.year, m=ym.month)
     row = db.execute(f"SELECT MAX({col}) AS mx FROM {table} WHERE {col} LIKE ?", (prefix + "%",)).fetchone()
     last = int(row["mx"].rsplit("/", 1)[-1]) if row["mx"] else 0
@@ -178,7 +189,7 @@ def pm_info(m):
     """Hitung sisa hari ke PM berikutnya + label status."""
     if not m["tgl_servis_berikutnya"]:
         return {"sisa": None, "label": "Belum dijadwalkan", "kelas": "muted"}
-    sisa = (date.fromisoformat(m["tgl_servis_berikutnya"]) - date.today()).days
+    sisa = (date.fromisoformat(m["tgl_servis_berikutnya"]) - today_date()).days
     if sisa < 0:
         return {"sisa": sisa, "label": f"TERLAMBAT {-sisa} hari", "kelas": "danger"}
     if sisa <= PM_WARN_DAYS:
@@ -622,7 +633,7 @@ def lmt_close(id):
                 db.execute("UPDATE izin_kerja SET status='SELESAI', waktu_selesai=? WHERE id=?", (now(), l["izin_id"]))
             set_status_mesin(db, l["kode_mesin"], "SIAP OPERASI")
             if l["jenis"] == "Preventive":
-                tgl = date.today()
+                tgl = today_date()
                 db.execute("UPDATE master_mesin SET tgl_servis_terakhir=?, tgl_servis_berikutnya=? WHERE kode_mesin=?",
                            (tgl.isoformat(), (tgl + timedelta(days=l["interval_servis_hari"])).isoformat(), l["kode_mesin"]))
         msg = f"Tiket {l['no_lmt']} ditutup. Mesin {l['kode_mesin']} kembali SIAP OPERASI dan diserahterimakan ke {ho}."

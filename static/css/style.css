@@ -135,9 +135,37 @@ textarea{min-height:80px;resize:vertical}
   .menu{display:none;order:5;width:100%;margin:.4rem 0 0;flex-direction:column}
   .menu.open{display:flex}
   .who{display:none}
-  .topbar .in{flex-wrap:wrap}
+  .topbar .in{flex-wrap:wrap;padding:.45rem .6rem}
+  .brand{font-size:.9rem}
+  .brand .logo{height:26px}
   .kv{grid-template-columns:1fr} .kv dt{margin-top:.4rem}
   .sign{grid-template-columns:repeat(2,1fr)}
+
+  /* mobile: padding & font lebih rapat */
+  .wrap{padding:0 .6rem 2rem}
+  .card{padding:.75rem}
+  h1{font-size:1.2rem} h2{font-size:1rem}
+  .pagehead{margin-bottom:.7rem}
+  .stat .n{font-size:1.5rem}
+  table{font-size:.82rem}
+  th,td{padding:.35rem .45rem}
+  .btn{padding:.45rem .8rem}
+  .btn.sm{padding:.2rem .5rem;font-size:.8rem}
+  .lch-item{padding:.55rem}
+  .check{padding:.4rem .5rem}
+  .doc{padding:.9rem .8rem}
+  .loginbox{margin:6vh auto;padding:1.5rem 1.2rem}
+  .loginhead .loginlogo{max-width:90px;max-height:90px}
+  .flash{font-size:.88rem}
+  .actions .btn{flex:1 1 auto}
+  .mcard{padding:.7rem}
+  .labels{grid-template-columns:1fr}
+  .label{flex-direction:column;text-align:center}
+}
+@media (max-width:480px){
+  .g4.keep2{grid-template-columns:1fr 1fr}
+  .stat .n{font-size:1.3rem}
+  .topbar .in{padding:.4rem .5rem}
 }
 @media print{
   body{background:#fff;font-size:12px}

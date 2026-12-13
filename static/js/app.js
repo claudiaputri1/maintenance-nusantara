@@ -65,6 +65,15 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  // 7. flash hilang otomatis (kecuali error)
+  // 7. jam realtime WIB di topbar
+  const clock = document.getElementById("clock");
+  if (clock) {
+    const tick = () => {
+      clock.textContent = new Date().toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta", hour12: false });
+    };
+    tick(); setInterval(tick, 1000);
+  }
+
+  // 8. flash hilang otomatis (kecuali error)
   setTimeout(() => document.querySelectorAll(".flash.ok").forEach(f => f.remove()), 6000);
 });
