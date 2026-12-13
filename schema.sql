@@ -152,6 +152,13 @@ CREATE TABLE stock_opname_part (
     dibuat_oleh    TEXT
 );
 
+-- 10. Foto upload (LOTO / bukti LMt) disimpan di DB agar persisten
+CREATE TABLE foto_blob (
+    nama TEXT PRIMARY KEY,
+    mime TEXT NOT NULL,
+    data BLOB NOT NULL
+);
+
 CREATE INDEX idx_lch_mesin   ON log_lch(kode_mesin, tanggal);
 CREATE INDEX idx_lmt_mesin   ON log_lmt(kode_mesin, status);
 CREATE INDEX idx_mutasi_part ON mutasi_spare_part(kode_part);

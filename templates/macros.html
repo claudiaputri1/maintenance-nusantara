@@ -9,5 +9,5 @@
 {% macro pm(info) -%}<span class="badge b-{{ {'ok':'ok','warn':'warn','danger':'danger','muted':'muted'}[info.kelas] }}">{{ info.label }}</span>{%- endmacro %}
 
 {% macro foto(path, alt='foto') -%}
-{% if path %}<a href="{{ url_for('static', filename='uploads/' ~ path) }}" target="_blank"><img class="photo" src="{{ url_for('static', filename='uploads/' ~ path) }}" alt="{{ alt }}"></a>{% else %}<span class="muted">-</span>{% endif %}
+{% if path %}<a href="{{ url_for('foto', nama=path) }}" target="_blank"><img class="photo" src="{{ url_for('foto', nama=path) }}" alt="{{ alt }}"></a>{% else %}<span class="muted">-</span>{% endif %}
 {%- endmacro %}

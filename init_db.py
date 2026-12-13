@@ -14,6 +14,7 @@ import sys
 
 from werkzeug.security import generate_password_hash
 
+import db as dbapi
 import qrutil
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -99,16 +100,35 @@ LMT_SEED = [
 ]
 
 
-def build(reset: bool = False):
-    if os.path.exists(DB_PATH):
-        if not reset:
-            sys.exit("maintenance.db sudah ada. Jalankan 'python init_db.py --reset' untuk membuat ulang.")
-        os.remove(DB_PATH)
+TABLES = ["users", "checklist_komponen", "log_lch_detail", "log_lch", "izin_kerja",
+          "log_lmt", "mutasi_spare_part", "stock_opname_part", "master_spare_part",
+          "master_mesin", "foto_blob"]
 
-    db = sqlite3.connect(DB_PATH)
-    db.execute("PRAGMA foreign_keys = ON")
-    with open(os.path.join(BASE, "schema.sql"), encoding="utf-8") as f:
-        db.executescript(f.read())
+
+def build(reset: bool = False):
+    if dbapi.DATABASE_URL:
+        db = dbapi.connect_pg(dbapi.DATABASE_URL)
+        schema_file = "schema_pg.sql"
+        if reset:
+            for t in TABLES:
+                db.execute(f"DROP TABLE IF EXISTS {t} CASCADE")
+    else:
+        if os.path.exists(DB_PATH):
+            if not reset:
+                sys.exit("maintenance.db sudah ada. Jalankan 'python init_db.py --reset' untuk membuat ulang.")
+            os.remove(DB_PATH)
+        db = sqlite3.connect(DB_PATH)
+        db.execute("PRAGMA foreign_keys = ON")
+        schema_file = "schema.sql"
+
+    with open(os.path.join(BASE, schema_file), encoding="utf-8") as f:
+        sql = f.read()
+    if dbapi.is_pg(db):
+        for stmt in sql.split(";"):
+            if stmt.strip():
+                db.execute(stmt)
+    else:
+        db.executescript(sql)
 
     # users
     for u, pw, nama, role in USERS:
@@ -139,8 +159,9 @@ def build(reset: bool = False):
                             VALUES (?,?,?,?,?,?,?,?)""",
                          (no, tgl, "Shift 1 (07.00 WIB)", mesin, tek, status, None, tgl + " 07:30:00"))
         lid = cur.lastrowid
-        for komp, std in db.execute("SELECT komponen,standar FROM checklist_komponen WHERE kode_mesin=? ORDER BY urutan",
-                                    (mesin,)).fetchall():
+        for row in db.execute("SELECT komponen,standar FROM checklist_komponen WHERE kode_mesin=? ORDER BY urutan",
+                              (mesin,)).fetchall():
+            komp, std = row["komponen"], row["standar"]
             if komp in ng:
                 tingkat, temuan = ng[komp]
                 db.execute("INSERT INTO log_lch_detail(lch_id,komponen,standar,kondisi,tingkat,temuan) VALUES (?,?,?,?,?,?)",
@@ -178,7 +199,10 @@ def build(reset: bool = False):
 
     db.commit()
     db.close()
-    print(f"OK  -> {DB_PATH}")
+    if dbapi.is_pg(db):
+        print(f"OK  -> PostgreSQL ({dbapi.DATABASE_URL.split('@')[-1]})")
+    else:
+        print(f"OK  -> {DB_PATH}")
     print("QR  -> static/qr/ :", ", ".join(m[0] + ".png" for m in MESIN))
     print("Akun demo:", ", ".join(f"{u}/{pw}" for u, pw, _, _ in USERS))
 

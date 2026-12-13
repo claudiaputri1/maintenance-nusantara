@@ -9,7 +9,7 @@
   {% for r in rows %}<tr>
     <td>{{ r.no_izin }}</td><td>{{ r.tanggal|tgl }}</td><td>{{ r.kode_mesin }}</td><td>{{ r.jenis_pekerjaan }}</td><td>{{ r.no_gembok }}</td><td>{{ r.petugas }}</td>
     <td>{{ M.st(r.status) }}</td><td>{{ r.no_lmt or '-' }}</td>
-    <td>{% if r.foto_loto %}<a href="{{ url_for('static', filename='uploads/' ~ r.foto_loto) }}" target="_blank">Lihat</a>{% else %}-{% endif %}</td></tr>
+    <td>{% if r.foto_loto %}<a href="{{ url_for('foto', nama=r.foto_loto) }}" target="_blank">Lihat</a>{% else %}-{% endif %}</td></tr>
   {% else %}<tr><td colspan="9" class="muted">Belum ada izin kerja.</td></tr>{% endfor %}
 </table></div>
 {% endblock %}

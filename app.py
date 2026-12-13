@@ -6,9 +6,7 @@ import io
 import os
 import re
 import shutil
-import sqlite3
 import uuid
-from contextlib import contextmanager
 from datetime import date, datetime, timedelta
 from functools import wraps
 
@@ -18,15 +16,17 @@ from PIL import Image
 from werkzeug.security import check_password_hash
 from werkzeug.utils import secure_filename
 
+import db as dbapi
 import exports
 import qrutil
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.environ.get("DB_PATH", os.path.join(BASE, "maintenance.db"))
 UPLOAD_DIR = os.environ.get("UPLOAD_DIR", os.path.join(BASE, "static", "uploads"))
+DATABASE_URL = dbapi.DATABASE_URL
 
-if os.environ.get("VERCEL"):
-    # Filesystem Vercel read-only: pakai /tmp (data reset tiap cold start).
+if os.environ.get("VERCEL") and not DATABASE_URL:
+    # Filesystem Vercel read-only + tanpa DATABASE_URL: pakai /tmp (data reset tiap cold start).
     DB_PATH = "/tmp/maintenance.db"
     UPLOAD_DIR = "/tmp/uploads"
     if not os.path.exists(DB_PATH):
@@ -59,9 +59,10 @@ class Bisnis(Exception):
 # ---------------------------------------------------------------- database
 def get_db():
     if "db" not in g:
-        g.db = sqlite3.connect(DB_PATH, isolation_level=None)  # transaksi diatur manual (tx)
-        g.db.row_factory = sqlite3.Row
-        g.db.execute("PRAGMA foreign_keys = ON")
+        if DATABASE_URL:
+            g.db = dbapi.connect_pg(DATABASE_URL)
+        else:
+            g.db = dbapi.connect_sqlite(DB_PATH)
     return g.db
 
 
@@ -72,16 +73,7 @@ def close_db(_exc):
         db.close()
 
 
-@contextmanager
-def tx(db):
-    """BEGIN IMMEDIATE mengunci DB untuk penulis lain => cek stok & update jadi atomik."""
-    db.execute("BEGIN IMMEDIATE")
-    try:
-        yield
-        db.execute("COMMIT")
-    except BaseException:
-        db.execute("ROLLBACK")
-        raise
+tx = dbapi.tx
 
 
 def q(sql, args=(), one=False):
@@ -108,8 +100,11 @@ def next_no(db, prefix_fmt, table, col):
     return f"{prefix}{last + 1:03d}"
 
 
+MIME_FOTO = {"png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "webp": "image/webp"}
+
+
 def save_photo(file_storage, prefix):
-    """Simpan foto upload setelah divalidasi sebagai gambar sungguhan. Return path relatif atau None."""
+    """Simpan foto upload ke tabel foto_blob (persisten di DB). Return nama file atau None."""
     if not file_storage or not file_storage.filename:
         return None
     ext = file_storage.filename.rsplit(".", 1)[-1].lower() if "." in file_storage.filename else ""
@@ -120,10 +115,23 @@ def save_photo(file_storage, prefix):
     except Exception:
         raise Bisnis("File yang diunggah bukan gambar yang valid.")
     file_storage.stream.seek(0)
-    os.makedirs(UPLOAD_DIR, exist_ok=True)
+    data = file_storage.read()
     name = f"{prefix}-{uuid.uuid4().hex[:10]}.{ext}"
-    file_storage.save(os.path.join(UPLOAD_DIR, secure_filename(name)))
+    get_db().execute("INSERT INTO foto_blob(nama,mime,data) VALUES (?,?,?)",
+                     (name, MIME_FOTO[ext], data))
     return name
+
+
+@app.route("/foto/<nama>")
+def foto(nama):
+    row = q("SELECT mime,data FROM foto_blob WHERE nama=?", (nama,), one=True)
+    if row:
+        return send_file(io.BytesIO(row["data"]), mimetype=row["mime"])
+    # fallback: foto lama yang masih tersimpan di static/uploads
+    path = os.path.join(UPLOAD_DIR, secure_filename(nama))
+    if os.path.exists(path):
+        return send_file(path)
+    abort(404)
 
 
 # ---------------------------------------------------------------- stok
