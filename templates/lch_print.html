@@ -9,21 +9,21 @@
   <img class="doclogo" src="{{ url_for('static', filename='img/logo.png') }}" alt="Logo">
   <h1>PT CUP PLASTIK NUSANTARA</h1>
   <div class="sub">Jl. Industri Pelangi No. 21, Surakarta, Jawa Tengah | Divisi Maintenance<br><b>LEMBAR CEK HARIAN (LCH)</b></div>
-  <table>
+  <div class="tablewrap"><table>
     <tr><th>No. Dokumen</th><td>{{ h.no_dokumen }}</td><th>Tanggal</th><td>{{ h.tanggal|tgl }}</td></tr>
     <tr><th>Mesin</th><td>{{ h.kode_mesin }} — {{ h.nama_mesin }}</td><th>Shift</th><td>{{ h.shift }}</td></tr>
     <tr><th>Teknisi</th><td>{{ h.teknisi }}</td><th>Status Hasil</th><td>{{ h.status_hasil }}</td></tr>
     <tr><th>Catatan</th><td colspan="3">{{ h.catatan or '-' }}</td></tr>
-  </table>
+  </table></div>
   <h3>Hasil Pengecekan Komponen</h3>
-  <table>
+  <div class="tablewrap"><table>
     <tr><th>No</th><th>Komponen</th><th>Standar</th><th>Kondisi</th><th>Tingkat</th><th>Temuan</th></tr>
     {% for d in det %}
     <tr class="{{ 'row-danger' if d.kondisi=='NG' }}">
       <td>{{ loop.index }}</td><td>{{ d.komponen }}</td><td>{{ d.standar }}</td>
       <td>{{ d.kondisi }}</td><td>{{ d.tingkat or '-' }}</td><td>{{ d.temuan }}</td></tr>
     {% endfor %}
-  </table>
+  </table></div>
   <div class="sign">
     <div>Teknisi Pemeriksa<span>( {{ h.teknisi }} )</span></div>
     <div>Supervisor Maintenance<span>( .............. )</span></div>

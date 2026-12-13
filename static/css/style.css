@@ -179,6 +179,7 @@ textarea{min-height:80px;resize:vertical}
   body{background:#fff;font-size:12px}
   .topbar,.noprint,.flash{display:none!important}
   .wrap{margin:0;padding:0;max-width:none}
-  .doc{border:0;padding:0;max-width:none}
+  .doc{border:0;padding:0;max-width:none;overflow:visible}
+  .doc .tablewrap{overflow:visible}
   .card{border:0;padding:0}
 }
