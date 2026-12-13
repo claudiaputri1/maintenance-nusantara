@@ -153,7 +153,15 @@ textarea{min-height:80px;resize:vertical}
   .btn.sm{padding:.2rem .5rem;font-size:.8rem}
   .lch-item{padding:.55rem}
   .check{padding:.4rem .5rem}
-  .doc{padding:.9rem .8rem}
+  .doc{padding:.9rem .8rem;overflow-x:auto}
+  .doc h1{font-size:1.05rem}
+  .doc .sub{font-size:.78rem}
+  .doc table{font-size:.76rem}
+  .doc th{white-space:normal;font-size:.7rem;padding:.3rem .35rem}
+  .doc td{padding:.3rem .35rem}
+  .doc h3{font-size:.9rem}
+  .doc p{font-size:.85rem}
+  .doc .sign{font-size:.75rem;height:auto;min-height:110px}
   .loginbox{margin:6vh auto;padding:1.5rem 1.2rem}
   .loginhead .loginlogo{max-width:90px;max-height:90px}
   .flash{font-size:.88rem}
