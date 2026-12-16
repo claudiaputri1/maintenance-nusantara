@@ -47,9 +47,11 @@ STATUS_TIKET = ("Open", "In Progress", "Waiting Part", "Closed")
 SHIFT = ("Shift 1 (07.00 WIB)", "Shift 2 (15.00 WIB)", "Shift 3 (23.00 WIB)")
 PM_WARN_DAYS = 7           # PM dianggap "mendekati" bila <= 7 hari lagi
 
-ROLE_TEKNISI = ("supervisor", "teknisi")
-ROLE_GUDANG = ("supervisor", "admin_gudang")
-ROLE_AMBIL = ("supervisor", "teknisi", "admin_gudang")
+ROLE_FULL = ("maintenance_manager", "supervisor", "maintenance_admin")   # akses penuh
+ROLE_OPS = ("foreman", "technician")                                    # operasional lapangan
+ROLE_TEKNISI = ROLE_FULL + ROLE_OPS                                     # boleh buat LCH/LMt/Izin
+ROLE_GUDANG = ROLE_FULL                                                # kelola stok gudang
+ROLE_AMBIL = ROLE_FULL + ROLE_OPS                                      # boleh ambil part
 
 
 class Bisnis(Exception):
@@ -547,7 +549,7 @@ def lmt_detail(id):
                        JOIN master_spare_part p USING(kode_part) WHERE mu.lmt_id=? AND mu.jenis='KELUAR' ORDER BY mu.id""", (id,))
     izin = q("SELECT * FROM izin_kerja WHERE id=?", (l["izin_id"],), one=True) if l["izin_id"] else None
     return render_template("lmt_detail.html", l=l, parts_ambil=parts_ambil, izin=izin, stok=get_stok(),
-                           gudang_users=q("SELECT nama FROM users WHERE role='admin_gudang'"))
+                           gudang_users=q("SELECT nama FROM users WHERE role IN ('maintenance_admin','supervisor')"))
 
 
 @app.route("/lmt/<int:id>/update", methods=["POST"])

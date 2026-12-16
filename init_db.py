@@ -21,10 +21,12 @@ BASE = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE, "maintenance.db")
 
 USERS = [
-    ("admin",  "admin123", "Supervisor Maintenance", "supervisor"),
-    ("rama",   "rama123",  "Rama Pratama",           "teknisi"),
-    ("dika",   "dika123",  "Dika Wijaya",            "teknisi"),
-    ("rina",   "rina123",  "Rina Susanti",           "admin_gudang"),
+    ("admin",    "admin123",    "Maintenance Manager",   "maintenance_manager"),
+    ("supervisor","super123",   "Supervisor Maintenance","supervisor"),
+    ("foreman",  "foreman123",  "Foreman Produksi",      "foreman"),
+    ("rina",     "rina123",     "Maintenance Admin",     "maintenance_admin"),
+    ("rama",     "rama123",     "Rama Pratama",          "technician"),
+    ("dika",     "dika123",     "Dika Wijaya",           "technician"),
 ]
 
 # kode, nama, proses, kapasitas, lokasi, status, interval(hari), servis_terakhir, servis_berikutnya, ket

@@ -73,7 +73,7 @@
     {% else %}<tr><td colspan="7" class="muted">Belum ada part diambil.</td></tr>{% endfor %}
   </table></div>
 
-  {% if not closed and user.role in ('supervisor','teknisi','admin_gudang') %}
+  {% if not closed %}
   <form method="post" action="{{ url_for('lmt_ambil_part', id=l.id) }}" class="row" style="align-items:end;margin-top:.8rem">
     <div style="flex:2 1 260px"><label for="kode_part">Spare part</label>
       <select id="kode_part" name="kode_part" required data-stokinfo="stokinfo" data-max="1">

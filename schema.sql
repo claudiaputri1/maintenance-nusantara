@@ -10,7 +10,7 @@ CREATE TABLE users (
     username      TEXT NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,
     nama          TEXT NOT NULL,
-    role          TEXT NOT NULL CHECK (role IN ('supervisor','teknisi','admin_gudang'))
+    role          TEXT NOT NULL CHECK (role IN ('maintenance_manager','supervisor','foreman','maintenance_admin','technician'))
 );
 
 -- 2. Master mesin -------------------------------------------

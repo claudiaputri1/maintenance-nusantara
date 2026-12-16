@@ -81,7 +81,7 @@
       <td><b>{{ s.kode_part }}</b> {{ s.nama_part }}</td><td class="num">{{ s.stok }} {{ s.satuan }}</td>
       <td class="num">{{ s.safety_stock }}</td><td class="num">{{ s.reorder_point }}</td><td>{{ M.st(s.status_rop) }}</td>
       <td class="num"><b>{{ s.saran_order }}</b> {{ s.satuan }}</td>
-      <td>{% if user.role in ('supervisor','admin_gudang') %}<a class="btn sm" href="{{ url_for('restock', kode=s.kode_part) }}">Restock</a>{% endif %}</td>
+      <td>{% if user.role in ('maintenance_manager','supervisor','maintenance_admin') %}<a class="btn sm" href="{{ url_for('restock', kode=s.kode_part) }}">Restock</a>{% endif %}</td>
     </tr>{% endfor %}
   </table></div>
   <p class="hint">Saran order = (ROP × 2) − stok saat ini, mengikuti rumus pada Excel acuan.</p>
