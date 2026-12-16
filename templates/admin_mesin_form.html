@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Edit Mesin {{ m.kode_mesin }}{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><h1>Edit Mesin {{ m.kode_mesin }}</h1><span class="muted small">{{ m.nama_mesin }}</span></div>
+  <div class="actions"><a class="btn ghost" href="{{ url_for('admin') }}">← Kembali</a></div>
+</div>
+<div class="card" style="max-width:760px">
+  <form method="post">
+    <div class="grid g2">
+      <div><label>Kode Mesin</label><input value="{{ m.kode_mesin }}" disabled></div>
+      <div><label>Nama Mesin</label><input name="nama_mesin" value="{{ m.nama_mesin }}" required></div>
+      <div><label>Proses</label><input name="proses" value="{{ m.proses or '' }}"></div>
+      <div><label>Kapasitas</label><input name="kapasitas" value="{{ m.kapasitas or '' }}"></div>
+      <div><label>Lokasi</label><input name="lokasi" value="{{ m.lokasi or '' }}"></div>
+      <div><label>Status</label><select name="status">{% for s in statuses %}<option {{ 'selected' if s==m.status }}>{{ s }}</option>{% endfor %}</select></div>
+      <div><label>Interval Servis (hari)</label><input type="number" name="interval_servis_hari" min="1" value="{{ m.interval_servis_hari }}" required></div>
+      <div><label>Servis Terakhir</label><input type="date" name="tgl_servis_terakhir" value="{{ m.tgl_servis_terakhir or '' }}"></div>
+      <div><label>Servis Berikutnya</label><input type="date" name="tgl_servis_berikutnya" value="{{ m.tgl_servis_berikutnya or '' }}"></div>
+      <div><label>Keterangan</label><input name="keterangan" value="{{ m.keterangan or '' }}"></div>
+    </div>
+    <p style="margin-top:1rem"><button class="btn acc">Simpan</button></p>
+  </form>
+</div>
+{% endblock %}

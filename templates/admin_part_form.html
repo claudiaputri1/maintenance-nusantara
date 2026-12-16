@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Edit Part {{ p.kode_part }}{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><h1>Edit Spare Part {{ p.kode_part }}</h1><span class="muted small">{{ p.nama_part }}</span></div>
+  <div class="actions"><a class="btn ghost" href="{{ url_for('admin') }}">← Kembali</a></div>
+</div>
+<div class="card" style="max-width:640px">
+  <form method="post">
+    <div class="grid g2">
+      <div><label>Kode Part</label><input value="{{ p.kode_part }}" disabled></div>
+      <div><label>Nama Part</label><input name="nama_part" value="{{ p.nama_part }}" required></div>
+      <div><label>Satuan</label><input name="satuan" value="{{ p.satuan }}" required></div>
+      <div><label>Lokasi Rak</label><input name="lokasi_rak" value="{{ p.lokasi_rak or '' }}"></div>
+      <div><label>Safety Stock</label><input type="number" name="safety_stock" min="0" value="{{ p.safety_stock }}" required></div>
+      <div><label>Reorder Point</label><input type="number" name="reorder_point" min="0" value="{{ p.reorder_point }}" required></div>
+      <div><label>Harga Satuan (Rp)</label><input type="number" name="harga_satuan" min="0" value="{{ p.harga_satuan }}" required></div>
+    </div>
+    <p class="hint">Stok saat ini tidak diubah di sini — stok mengikuti mutasi &amp; stock opname.</p>
+    <p><button class="btn acc">Simpan</button></p>
+  </form>
+</div>
+{% endblock %}

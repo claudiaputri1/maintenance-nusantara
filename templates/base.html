@@ -23,6 +23,7 @@
       <a href="{{ url_for('lmt_list') }}" class="{{ 'on' if ep.startswith('lmt') }}">LMt</a>
       <a href="{{ url_for('gudang') }}" class="{{ 'on' if ep in ('gudang','restock','mutasi','opname','opname_ba') }}">Gudang</a>
       <a href="{{ url_for('laporan') }}" class="{{ 'on' if ep=='laporan' }}">Laporan</a>
+      {% if user.role == 'maintenance_manager' %}<a href="{{ url_for('admin') }}" class="{{ 'on' if ep=='admin' }}">Admin</a>{% endif %}
     </nav>
     <div class="who">{{ user.nama }} · {{ user.role.replace('_',' ') }} <a href="{{ url_for('logout') }}">Keluar</a></div>
   </div>

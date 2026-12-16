@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Admin{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><h1>Admin</h1><span class="muted small">Kelola pengguna, master mesin &amp; spare part</span></div>
+</div>
+
+<div class="grid g2">
+  <div class="card">
+    <h2>👤 Pengguna</h2>
+    <div class="tablewrap"><table>
+      <tr><th>Email</th><th>Nama</th><th>Role</th><th></th></tr>
+      {% for u in users %}<tr>
+        <td>{{ u.username }}</td>
+        <td><form method="post" action="{{ url_for('admin_user_update', uid=u.id) }}" class="row" style="gap:.3rem">
+          <input type="hidden" name="role" value="{{ u.role }}">
+          <input name="nama" value="{{ u.nama }}" required style="min-width:130px">
+          <button class="btn sm">Simpan</button></form></td>
+        <td><form method="post" action="{{ url_for('admin_user_update', uid=u.id) }}" class="row" style="gap:.3rem">
+          <input type="hidden" name="nama" value="{{ u.nama }}">
+          <select name="role" onchange="this.form.submit()" style="min-width:150px">
+            {% for r in roles %}<option value="{{ r }}" {{ 'selected' if r==u.role }}>{{ r.replace('_',' ') }}</option>{% endfor %}
+          </select></form></td>
+        <td class="row" style="gap:.3rem">
+          <form method="post" action="{{ url_for('admin_user_update', uid=u.id) }}" class="row" style="gap:.3rem">
+            <input type="hidden" name="nama" value="{{ u.nama }}"><input type="hidden" name="role" value="{{ u.role }}">
+            <input type="password" name="password" placeholder="Password baru" minlength="6" style="width:120px">
+            <button class="btn sm ghost">Reset PW</button>
+          </form>
+          {% if u.id != user.id %}
+          <form method="post" action="{{ url_for('admin_user_hapus', uid=u.id) }}" data-confirm="Hapus user {{ u.username }}?">
+            <button class="btn sm danger">Hapus</button></form>
+          {% endif %}
+        </td>
+      </tr>{% endfor %}
+    </table></div>
+
+    <h3 style="margin-top:1rem">Tambah Pengguna</h3>
+    <form method="post" action="{{ url_for('admin_user_tambah') }}" class="grid g2">
+      <div><label>Email</label><input type="email" name="username" required placeholder="nama@cupnusa.com"></div>
+      <div><label>Nama</label><input name="nama" required></div>
+      <div><label>Role</label><select name="role" required>
+        {% for r in roles %}<option value="{{ r }}">{{ r.replace('_',' ') }}</option>{% endfor %}
+      </select></div>
+      <div><label>Password</label><input type="password" name="password" required minlength="6"></div>
+      <div class="full"><button class="btn acc">Tambah User</button></div>
+    </form>
+  </div>
+
+  <div>
+    <div class="card">
+      <h2>🏭 Master Mesin</h2>
+      <div class="tablewrap"><table>
+        <tr><th>Kode</th><th>Nama</th><th>Status</th><th></th></tr>
+        {% for m in mesin %}<tr>
+          <td><b>{{ m.kode_mesin }}</b></td><td>{{ m.nama_mesin }}</td><td>{{ m.status }}</td>
+          <td><a class="btn sm" href="{{ url_for('admin_mesin_edit', kode=m.kode_mesin) }}">Edit</a></td>
+        </tr>{% endfor %}
+      </table></div>
+    </div>
+    <div class="card">
+      <h2>📦 Master Spare Part</h2>
+      <div class="tablewrap"><table>
+        <tr><th>Kode</th><th>Nama</th><th>Satuan</th><th></th></tr>
+        {% for p in parts %}<tr>
+          <td><b>{{ p.kode_part }}</b></td><td>{{ p.nama_part }}</td><td>{{ p.satuan }}</td>
+          <td><a class="btn sm" href="{{ url_for('admin_part_edit', kode=p.kode_part) }}">Edit</a></td>
+        </tr>{% endfor %}
+      </table></div>
+    </div>
+  </div>
+</div>
+{% endblock %}

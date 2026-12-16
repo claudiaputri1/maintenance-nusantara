@@ -13,7 +13,7 @@ from functools import wraps
 from flask import (Flask, abort, flash, g, jsonify, redirect, render_template,
                    request, send_file, session, url_for)
 from PIL import Image
-from werkzeug.security import check_password_hash
+from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.utils import secure_filename
 
 import db as dbapi
@@ -47,9 +47,13 @@ STATUS_TIKET = ("Open", "In Progress", "Waiting Part", "Closed")
 SHIFT = ("Shift 1 (07.00 WIB)", "Shift 2 (15.00 WIB)", "Shift 3 (23.00 WIB)")
 PM_WARN_DAYS = 7           # PM dianggap "mendekati" bila <= 7 hari lagi
 
-ROLE_TEKNISI = ("supervisor", "teknisi")
-ROLE_GUDANG = ("supervisor", "admin_gudang")
-ROLE_AMBIL = ("supervisor", "teknisi", "admin_gudang")
+ROLE_FULL = ("maintenance_manager", "supervisor", "maintenance_admin")   # akses penuh
+ROLE_OPS = ("foreman", "technician")                                    # operasional lapangan
+ROLE_TEKNISI = ROLE_FULL + ROLE_OPS                                     # boleh buat LCH/LMt/Izin
+ROLE_GUDANG = ROLE_FULL                                                # kelola stok gudang
+ROLE_AMBIL = ROLE_FULL + ROLE_OPS                                      # boleh ambil part
+ROLE_ADMIN = ("maintenance_manager",)                                  # kelola user & master data
+ROLES = ("maintenance_manager", "supervisor", "foreman", "maintenance_admin", "technician")
 
 
 class Bisnis(Exception):
@@ -249,7 +253,7 @@ def tgl(s):
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "POST":
-        u = q("SELECT * FROM users WHERE LOWER(username)=LOWER(?)", (request.form.get("username", "").strip(),), one=True)
+        u = q("SELECT * FROM users WHERE username=?", (request.form.get("username", "").strip(),), one=True)
         if u and check_password_hash(u["password_hash"], request.form.get("password", "")):
             session["user"] = {"id": u["id"], "nama": u["nama"], "role": u["role"], "username": u["username"]}
             nxt = request.args.get("next", "")
@@ -547,7 +551,7 @@ def lmt_detail(id):
                        JOIN master_spare_part p USING(kode_part) WHERE mu.lmt_id=? AND mu.jenis='KELUAR' ORDER BY mu.id""", (id,))
     izin = q("SELECT * FROM izin_kerja WHERE id=?", (l["izin_id"],), one=True) if l["izin_id"] else None
     return render_template("lmt_detail.html", l=l, parts_ambil=parts_ambil, izin=izin, stok=get_stok(),
-                           gudang_users=q("SELECT nama FROM users WHERE role='admin_gudang'"))
+                           gudang_users=q("SELECT nama FROM users WHERE role IN ('maintenance_admin','supervisor')"))
 
 
 @app.route("/lmt/<int:id>/update", methods=["POST"])
@@ -780,6 +784,122 @@ def opname_ba_pdf():
     rows = _ba_data(request.args.get("no", ""))
     return send_file(exports.pdf_opname(rows), mimetype="application/pdf",
                      download_name="BA-" + rows[0]["no_opname"].replace("/", "-") + ".pdf")
+
+
+# ---------------------------------------------------------------- 8. admin
+@app.route("/admin")
+@roles(*ROLE_ADMIN)
+def admin():
+    return render_template("admin.html",
+                           users=q("SELECT id,username,nama,role FROM users ORDER BY id"),
+                           mesin=q("SELECT kode_mesin,nama_mesin,status FROM master_mesin ORDER BY 1"),
+                           parts=q("SELECT kode_part,nama_part,satuan FROM master_spare_part ORDER BY 1"),
+                           roles=ROLES)
+
+
+@app.route("/admin/user/tambah", methods=["POST"])
+@roles(*ROLE_ADMIN)
+def admin_user_tambah():
+    username = request.form.get("username", "").strip().lower()
+    nama = request.form.get("nama", "").strip()
+    role = request.form.get("role", "")
+    pw = request.form.get("password", "")
+    if not username or "@" not in username:
+        raise Bisnis("Username harus berupa alamat email.")
+    if not nama:
+        raise Bisnis("Nama wajib diisi.")
+    if role not in ROLES:
+        raise Bisnis("Role tidak valid.")
+    if len(pw) < 6:
+        raise Bisnis("Password minimal 6 karakter.")
+    if q("SELECT 1 FROM users WHERE username=?", (username,), one=True):
+        raise Bisnis(f"Email {username} sudah terdaftar.")
+    db = get_db()
+    db.execute("INSERT INTO users(username,password_hash,nama,role) VALUES (?,?,?,?)",
+               (username, generate_password_hash(pw), nama, role))
+    flash(f"User {nama} ({role}) ditambahkan.", "ok")
+    return redirect(url_for("admin"))
+
+
+@app.route("/admin/user/<int:uid>/update", methods=["POST"])
+@roles(*ROLE_ADMIN)
+def admin_user_update(uid):
+    u = q("SELECT * FROM users WHERE id=?", (uid,), one=True)
+    if not u:
+        abort(404)
+    nama = request.form.get("nama", "").strip()
+    role = request.form.get("role", "")
+    pw = request.form.get("password", "").strip()
+    if not nama:
+        raise Bisnis("Nama wajib diisi.")
+    if role not in ROLES:
+        raise Bisnis("Role tidak valid.")
+    db = get_db()
+    if pw:
+        if len(pw) < 6:
+            raise Bisnis("Password minimal 6 karakter.")
+        db.execute("UPDATE users SET nama=?, role=?, password_hash=? WHERE id=?",
+                   (nama, role, generate_password_hash(pw), uid))
+        flash(f"User {u['username']} diperbarui (nama, role & password).", "ok")
+    else:
+        db.execute("UPDATE users SET nama=?, role=? WHERE id=?", (nama, role, uid))
+        flash(f"User {u['username']} diperbarui.", "ok")
+    return redirect(url_for("admin"))
+
+
+@app.route("/admin/user/<int:uid>/hapus", methods=["POST"])
+@roles(*ROLE_ADMIN)
+def admin_user_hapus(uid):
+    u = q("SELECT * FROM users WHERE id=?", (uid,), one=True)
+    if not u:
+        abort(404)
+    if u["id"] == session["user"]["id"]:
+        raise Bisnis("Tidak bisa menghapus akun sendiri.")
+    if u["role"] == "maintenance_manager" and q("SELECT COUNT(*) c FROM users WHERE role='maintenance_manager'")[0]["c"] <= 1:
+        raise Bisnis("Minimal harus ada satu maintenance manager.")
+    get_db().execute("DELETE FROM users WHERE id=?", (uid,))
+    flash(f"User {u['username']} dihapus.", "ok")
+    return redirect(url_for("admin"))
+
+
+@app.route("/admin/mesin/<kode>", methods=["GET", "POST"])
+@roles(*ROLE_ADMIN)
+def admin_mesin_edit(kode):
+    m = q("SELECT * FROM master_mesin WHERE kode_mesin=?", (kode.upper(),), one=True)
+    if not m:
+        abort(404)
+    if request.method == "POST":
+        f = request.form
+        db = get_db()
+        db.execute("""UPDATE master_mesin SET nama_mesin=?,proses=?,kapasitas=?,lokasi=?,status=?,
+                      interval_servis_hari=?,tgl_servis_terakhir=?,tgl_servis_berikutnya=?,keterangan=?
+                      WHERE kode_mesin=?""",
+                   (f["nama_mesin"].strip(), f.get("proses", "").strip() or None, f.get("kapasitas", "").strip() or None,
+                    f.get("lokasi", "").strip() or None, f["status"], _int(f["interval_servis_hari"], "Interval servis", 1),
+                    f.get("tgl_servis_terakhir") or None, f.get("tgl_servis_berikutnya") or None,
+                    f.get("keterangan", "").strip() or None, m["kode_mesin"]))
+        flash(f"Mesin {m['kode_mesin']} diperbarui.", "ok")
+        return redirect(url_for("admin"))
+    return render_template("admin_mesin_form.html", m=m, statuses=STATUS_MESIN)
+
+
+@app.route("/admin/part/<kode>", methods=["GET", "POST"])
+@roles(*ROLE_ADMIN)
+def admin_part_edit(kode):
+    p = q("SELECT * FROM master_spare_part WHERE kode_part=?", (kode.upper(),), one=True)
+    if not p:
+        abort(404)
+    if request.method == "POST":
+        f = request.form
+        db = get_db()
+        db.execute("""UPDATE master_spare_part SET nama_part=?,satuan=?,lokasi_rak=?,safety_stock=?,
+                      reorder_point=?,harga_satuan=? WHERE kode_part=?""",
+                   (f["nama_part"].strip(), f["satuan"].strip(), f.get("lokasi_rak", "").strip() or None,
+                    _int(f["safety_stock"], "Safety stock", 0), _int(f["reorder_point"], "Reorder point", 0),
+                    _int(f["harga_satuan"], "Harga satuan", 0), p["kode_part"]))
+        flash(f"Spare part {p['kode_part']} diperbarui.", "ok")
+        return redirect(url_for("admin"))
+    return render_template("admin_part_form.html", p=p)
 
 
 # ---------------------------------------------------------------- 7. export
