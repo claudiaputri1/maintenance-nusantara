@@ -12,7 +12,7 @@ python init_db.py          # membuat maintenance.db + QR Code mesin
 python app.py              # buka http://127.0.0.1:5000
 ```
 
-Akun demo: `admin/admin123` · `rama/rama123` · `dika/dika123` · `rina/rina123`
+Akun demo: `rega@cupnusa.com/rega201` · `husnul@cupnusa.com/husnul205` · `claudia@cupnusa.com/claud206` · `hayyan@cupnusa.com/hayyan202` · `endah@cupnusa.com/endah203` · `ilyas@cupnusa.com/ilyas204`
 
 Uji otomatis: `python tests/test_flow.py`
 

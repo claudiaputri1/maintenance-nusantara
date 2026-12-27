@@ -73,10 +73,10 @@ PARTS = [
 
 # Riwayat contoh (dari Log_LCH, Log_LMt, Bukti_Ambil_Part, Stock_Opname_Part)
 LCH_SEED = [  # no, tgl, mesin, teknisi, status, NG{komponen: (tingkat, temuan)}
-    ("LCH/2026/11/001", "2026-11-21", "MSN-TH01", "Rama Pratama", "PERLU PERAWATAN",
+    ("LCH/2026/11/001", "2026-11-21", "MSN-TH01", "Endah Sulistyowati", "PERLU PERAWATAN",
      {"Pisau Potong (Trimming)": ("RINGAN", "Mulai tumpul, buat LMt terjadwal")}),
-    ("LCH/2026/11/002", "2026-11-21", "MSN-TH02", "Rama Pratama", "SIAP OPERASI", {}),
-    ("LCH/2026/11/003", "2026-11-21", "MSN-EXT01", "Dika Wijaya", "BREAKDOWN",
+    ("LCH/2026/11/002", "2026-11-21", "MSN-TH02", "Endah Sulistyowati", "SIAP OPERASI", {}),
+    ("LCH/2026/11/003", "2026-11-21", "MSN-EXT01", "Yanuar Ilyas Pratama", "BREAKDOWN",
      {"Heater Barrel & Die": ("BERAT", "Suhu zona 2 fluktuatif")}),
 ]
 # no_lmt, tgl, mesin, ref_lch, jenis, deskripsi, akar, tindakan, downtime, teknisi, part, qty, BPB
@@ -85,20 +85,20 @@ LMT_SEED = [
      "Hasil potongan bibir cup 16 oz mulai berserabut tipis akibat keausan mata pisau trimming.",
      "Umur pakai mata pisau trimming melewati batas operasi.",
      "Mengganti 1 set mata pisau trimming baru, menyetel kelurusan mold, uji coba cetak 20 pcs (hasil rapi).",
-     45, "Rama Pratama", "SP-01", 1, "BPB/2026/11/001"),
+     45, "Endah Sulistyowati", "SP-01", 1, "BPB/2026/11/001"),
     ("LMt/2026/11/002", "2026-11-21", "MSN-EXT01", "LCH/2026/11/003", "Breakdown",
      "Suhu zona 2 heater barrel fluktuatif, mesin dihentikan.",
      "Thermocouple zona 2 rusak (pembacaan tidak stabil).",
      "Mengganti thermocouple tipe K, kalibrasi ulang setpoint, uji jalan.",
-     60, "Dika Wijaya", "SP-04", 1, "BPB/2026/11/002"),
+     60, "Yanuar Ilyas Pratama", "SP-04", 1, "BPB/2026/11/002"),
     ("LMt/2026/11/003", "2026-11-18", "MSN-TH02", None, "Terjadwal",
      "Penggantian seal valve pneumatik terjadwal (angin bocor halus).",
      "Seal getas karena umur pakai.", "Mengganti 2 seal valve pneumatik, tes tekanan 6 Bar.",
-     30, "Rama Pratama", "SP-02", 2, "BPB/2026/11/003"),
+     30, "Endah Sulistyowati", "SP-02", 2, "BPB/2026/11/003"),
     ("LMt/2026/11/005", "2026-11-12", "MSN-TH01", None, "Preventive",
      "Preventive maintenance bulanan Thermoforming Line 1.",
      "Penjadwalan rutin (interval 30 hari).", "Penggantian 1 elemen heater, pembersihan dan pelumasan.",
-     50, "Rama Pratama", "SP-03", 1, "BPB/2026/11/004"),
+     50, "Endah Sulistyowati", "SP-03", 1, "BPB/2026/11/004"),
 ]
 
 
@@ -120,6 +120,7 @@ def build(reset: bool = False):
                 sys.exit("maintenance.db sudah ada. Jalankan 'python init_db.py --reset' untuk membuat ulang.")
             os.remove(DB_PATH)
         db = sqlite3.connect(DB_PATH)
+        db.row_factory = sqlite3.Row
         db.execute("PRAGMA foreign_keys = ON")
         schema_file = "schema.sql"
 
@@ -181,22 +182,22 @@ def build(reset: bool = False):
                           "Operator Produksi", "Mesin sudah diuji dan siap dipakai.", tgl + " 15:10:00", tgl + " 08:00:00"))
         db.execute("""INSERT INTO mutasi_spare_part(tanggal,no_dokumen,jenis,kode_part,qty,harga_satuan,lmt_id,kode_mesin,
                       oleh,diserahkan_oleh,keterangan,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
-                   (tgl, bpb, "KELUAR", part, qty, harga[part], cur.lastrowid, mesin, tek, "Rina Susanti",
+                   (tgl, bpb, "KELUAR", part, qty, harga[part], cur.lastrowid, mesin, tek, "Claudia Putri",
                     f"Pemakaian untuk {no}", tgl + " 08:30:00"))
 
     # restock + hasil opname 18/11 (sesuai Excel)
     db.execute("""INSERT INTO mutasi_spare_part(tanggal,no_dokumen,jenis,kode_part,qty,harga_satuan,oleh,keterangan,created_at)
-                  VALUES ('2026-11-25','PO-MNT/2611/01','MASUK','SP-01',3,450000,'Rina Susanti','Restock dari supplier','2026-11-25 09:00:00')""")
+                  VALUES ('2026-11-25','PO-MNT/2611/01','MASUK','SP-01',3,450000,'Claudia Putri','Restock dari supplier','2026-11-25 09:00:00')""")
     for i, (part, sistem, fisik, alasan) in enumerate(
             [("SP-01", 4, 2, "Mata pisau cadangan kurang 1 set"), ("SP-04", 5, 4, "Thermocouple cadangan kurang 1 pcs")], start=1):
         sel = fisik - sistem
         adj = f"ADJ/2026/11/{i:03d}"
         cur = db.execute("""INSERT INTO mutasi_spare_part(tanggal,no_dokumen,jenis,kode_part,qty,harga_satuan,oleh,keterangan,created_at)
-                            VALUES ('2026-11-18',?,'ADJUSTMENT',?,?,?,'Rina Susanti',?,'2026-11-18 16:00:00')""",
+                            VALUES ('2026-11-18',?,'ADJUSTMENT',?,?,?,'Claudia Putri',?,'2026-11-18 16:00:00')""",
                          (adj, part, sel, harga[part], "Stock opname: " + alasan))
         db.execute("""INSERT INTO stock_opname_part(no_opname,no_adjustment,tgl_opname,kode_part,stok_sistem,stok_fisik,selisih,
                       nilai_selisih,alasan,disetujui_oleh,status_posting,mutasi_id,dibuat_oleh)
-                      VALUES ('SO/2026/11/001',?,'2026-11-18',?,?,?,?,?,?,'Kepala Gudang','Sudah diposting',?,'Rina Susanti')""",
+                      VALUES ('SO/2026/11/001',?,'2026-11-18',?,?,?,?,?,?,'Kepala Gudang','Sudah diposting',?,'Claudia Putri')""",
                    (adj, part, sistem, fisik, sel, sel * harga[part], alasan, cur.lastrowid))
 
     db.commit()
@@ -210,4 +211,7 @@ def build(reset: bool = False):
 
 
 if __name__ == "__main__":
-    build(reset="--reset" in sys.argv)
+    reset = "--reset" in sys.argv
+    if dbapi.DATABASE_URL and reset and "--reset-pg" not in sys.argv:
+        sys.exit("DATABASE_URL terisi (PostgreSQL/Supabase). Reset database live butuh flag --reset-pg.")
+    build(reset=reset)

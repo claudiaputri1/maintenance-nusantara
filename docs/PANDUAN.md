@@ -284,7 +284,7 @@ Isi `init_db.py` (urutannya penting):
 
 > Ingin QR berisi URL (supaya kamera bawaan HP langsung membuka halaman)? Set `QR_BASE_URL` sebelum `init_db.py`, mis. `QR_BASE_URL=https://mnt.pabrik.local python init_db.py --reset`. Scanner di aplikasi mengerti kedua bentuk.
 
-Akun demo: `admin/admin123` (supervisor), `rama/rama123` & `dika/dika123` (teknisi), `rina/rina123` (admin gudang). **Ganti sebelum dipakai sungguhan.**
+Akun demo: `rega@cupnusa.com/rega201` (maintenance manager), `husnul@cupnusa.com/husnul205` (supervisor), `claudia@cupnusa.com/claud206` (maintenance admin), `hayyan@cupnusa.com/hayyan202` (foreman), `endah@cupnusa.com/endah203` & `ilyas@cupnusa.com/ilyas204` (teknisi). **Ganti sebelum dipakai sungguhan.**
 
 ### Langkah 3 — Pengcodingan Bertahap
 
@@ -397,7 +397,7 @@ python tests/test_flow.py     # 65 pemeriksaan
 
 | # | Skenario | Yang harus terjadi |
 |---|----------|--------------------|
-| 1 | Login `rama` → Dashboard | MSN-EXT01 PM **TERLAMBAT**, MSN-TH01 "3 hari lagi" (relatif terhadap tanggal hari ini) |
+| 1 | Login `endah@cupnusa.com` → Dashboard | MSN-EXT01 PM **TERLAMBAT**, MSN-TH01 "3 hari lagi" (relatif terhadap tanggal hari ini) |
 | 2 | Menu *Mesin* → cetak label QR; *Scan QR* → ketik `MSN-TH02` | Masuk ke detail MSN-TH02 |
 | 3 | *LCH* MSN-TH02: tandai satu komponen NG **tanpa** catatan | Ditolak. Isi catatan + tingkat *Berat* → status mesin **BREAKDOWN**, Dashboard menampilkan notifikasi merah |
 | 4 | Klik *Buat LMt* tanpa izin | Diarahkan untuk menerbitkan Izin Kerja & LOTO |
@@ -406,10 +406,10 @@ python tests/test_flow.py     # 65 pemeriksaan
 | 7 | Ambil `SP-03` qty 2 | Terbit **No. BPB**; stok SP-03 turun 3 → 1; kini sudah di bawah ROP sehingga muncul peringatan di Dashboard dengan saran order |
 | 8 | Isi akar masalah, tindakan, downtime, foto → *Tutup Tiket & Handover* tanpa nama penerima | Ditolak. Isi nama operator → tiket Closed, mesin **SIAP OPERASI**, izin LOTO SELESAI |
 | 9 | Buat tiket *Preventive* untuk MSN-EXT01 dan tutup | Servis berikutnya maju 30 hari dari hari ini; peringatan "terlambat" hilang |
-| 10 | Login `rina` → *Gudang → Restock* `SP-03` +5 | Stok naik, tercatat di *Riwayat Mutasi* |
+| 10 | Login `claudia@cupnusa.com` → *Gudang → Restock* `SP-03` +5 | Stok naik, tercatat di *Riwayat Mutasi* |
 | 11 | *Stock Opname*: isi fisik `SP-01 = 2` (sistem 4) | Selisih −2 dan nilai −Rp 900.000 muncul langsung; alasan jadi wajib; posting → halaman Berita Acara |
 | 12 | *Laporan*: unduh 3 file Excel; buka PDF LMt & Berita Acara | File terbuka; tanda tangan tersedia |
-| 13 | Login `rama` lalu buka *Gudang → Restock* | Ditolak: peran tidak berwenang |
+| 13 | Login `endah@cupnusa.com` lalu buka *Gudang → Restock* | Ditolak: peran tidak berwenang |
 
 ---
 

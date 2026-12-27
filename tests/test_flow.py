@@ -62,8 +62,8 @@ def login(c, u, p):
 c = A.app.test_client()
 print("== Autentikasi")
 check(c.get("/").status_code == 302, "halaman tanpa login diarahkan ke /login")
-check("salah" in text(login(c, "rama", "xxx")), "password salah ditolak")
-check("Dashboard Monitoring" in text(login(c, "rama", "rama123")), "login teknisi berhasil")
+check("salah" in text(login(c, "endah@cupnusa.com", "xxx")), "password salah ditolak")
+check("Dashboard Monitoring" in text(login(c, "endah@cupnusa.com", "endah203")), "login teknisi berhasil")
 
 print("== Semua halaman GET terbuka")
 for url in ["/", "/scan", "/mesin", "/mesin/MSN-TH01", "/mesin/qr-sheet", "/lch", "/lch/baru?mesin=MSN-TH02", "/izin", "/izin/baru",
@@ -120,7 +120,7 @@ r = c.post(f"/lmt/{lid}/part", data={"kode_part": "SP-03", "qty": "99"}, follow_
 check("tidak cukup" in text(r), "ambil part melebihi stok ditolak")
 r = c.post(f"/lmt/{lid}/part", data={"kode_part": "SP-03", "qty": "0"}, follow_redirects=True)
 check("minimal 1" in text(r), "qty 0 ditolak")
-r = c.post(f"/lmt/{lid}/part", data={"kode_part": "SP-03", "qty": "2", "diserahkan_oleh": "Rina Susanti"}, follow_redirects=True)
+r = c.post(f"/lmt/{lid}/part", data={"kode_part": "SP-03", "qty": "2", "diserahkan_oleh": "Claudia Putri"}, follow_redirects=True)
 check("BPB/" in text(r), "ambil part sah menerbitkan nomor BPB")
 with A.app.app_context():
     check(A.get_stok("SP-03")[0]["stok"] == stok_sp03 - 2, f"stok SP-03 turun otomatis ke {stok_sp03 - 2}")
@@ -160,8 +160,9 @@ check(nxt[0] == (date.today() + timedelta(days=30)).isoformat() and nxt[1] == da
 print("== Hak akses")
 check("tidak memiliki akses" in text(c.get("/gudang/restock", follow_redirects=True)), "teknisi tidak boleh restock")
 c.get("/logout")
-login(c, "rina", "rina123")
-check("tidak memiliki akses" in text(c.get("/lch/baru", follow_redirects=True)), "admin gudang tidak boleh isi LCH")
+login(c, "claudia@cupnusa.com", "claud206")
+check(c.get("/lch/baru").status_code == 200, "maintenance admin boleh isi LCH")
+check("tidak memiliki akses" in text(c.get("/admin", follow_redirects=True)), "maintenance admin tidak boleh akses /admin")
 
 print("== Restock & stock opname")
 with A.app.app_context():
