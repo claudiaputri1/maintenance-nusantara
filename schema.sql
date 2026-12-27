@@ -90,7 +90,7 @@ CREATE TABLE izin_kerja (
     no_gembok         TEXT NOT NULL,
     foto_loto         TEXT,
     petugas           TEXT NOT NULL,
-    status            TEXT NOT NULL DEFAULT 'MENUNGGU' CHECK (status IN ('MENUNGGU','AKTIF','SELESAI')),
+    status            TEXT NOT NULL DEFAULT 'MENUNGGU' CHECK (status IN ('MENUNGGU','AKTIF','SELESAI','BATAL')),
     disetujui_oleh    TEXT,
     tgl_disetujui     TEXT,
     waktu_selesai     TEXT

@@ -13,7 +13,9 @@
     <td>{{ r.no_lmt or '-' }}</td>
     <td>{% if r.foto_loto %}<a href="{{ url_for('foto', nama=r.foto_loto) }}" target="_blank">Lihat</a>{% else %}-{% endif %}</td>
     <td>{% if r.status == 'MENUNGGU' and user.role in ('maintenance_manager','supervisor','maintenance_admin') %}
-      <form method="post" action="{{ url_for('izin_setujui', iid=r.id) }}"><button class="btn sm acc">Setujui</button></form>{% endif %}</td></tr>
+      <form method="post" action="{{ url_for('izin_setujui', iid=r.id) }}"><button class="btn sm acc">Setujui</button></form>{% endif %}
+      {% if r.status == 'MENUNGGU' and (r.petugas == user.nama or user.role in ('maintenance_manager','supervisor','maintenance_admin')) %}
+      <form method="post" action="{{ url_for('izin_batal', iid=r.id) }}"><button class="btn sm danger">Batalkan</button></form>{% endif %}</td></tr>
   {% else %}<tr><td colspan="11" class="muted">Belum ada izin kerja.</td></tr>{% endfor %}
 </table></div>
 {% endblock %}

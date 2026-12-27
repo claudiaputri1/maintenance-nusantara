@@ -298,12 +298,13 @@ def dashboard():
                     FROM master_mesin m LEFT JOIN log_lmt l ON l.kode_mesin=m.kode_mesin
                     GROUP BY m.kode_mesin ORDER BY total DESC""", (bulan,))
     max_dt = max([d["total"] for d in downtime] + [1])
-    # KPI maintenance per mesin: MTTR & MTBF hanya dari tiket Breakdown Closed;
-    # MTBF memakai periode pengamatan tetap (MTBF_OBS_DAYS) sebagai perkiraan awal.
+    # KPI maintenance per mesin: MTTR & MTBF hanya dari tiket Breakdown Closed
+    # dalam periode pengamatan tetap MTBF_OBS_DAYS hari terakhir (periode sama).
+    cutoff_kpi = (today_date() - timedelta(days=MTBF_OBS_DAYS)).isoformat()
     kpi_rows = q("""SELECT kode_mesin,
-                     SUM(CASE WHEN jenis='Breakdown' THEN 1 ELSE 0 END) AS n_bd,
-                     COALESCE(SUM(CASE WHEN jenis='Breakdown' THEN downtime_menit END),0) AS total_dt
-                   FROM log_lmt WHERE status='Closed' GROUP BY kode_mesin""")
+                     SUM(CASE WHEN jenis='Breakdown' AND tanggal>=? THEN 1 ELSE 0 END) AS n_bd,
+                     COALESCE(SUM(CASE WHEN jenis='Breakdown' AND tanggal>=? THEN downtime_menit END),0) AS total_dt
+                   FROM log_lmt WHERE status='Closed' GROUP BY kode_mesin""", (cutoff_kpi, cutoff_kpi))
     kpi = {}
     for r in kpi_rows:
         n_bd = r["n_bd"] or 0
@@ -520,13 +521,34 @@ def izin_setujui(iid):
     i = q("SELECT * FROM izin_kerja WHERE id=?", (iid,), one=True)
     if not i:
         abort(404)
-    if i["status"] != "MENUNGGU":
-        raise Bisnis("Izin ini sudah diproses.")
-    if i["petugas"] == session["user"]["nama"]:
-        raise Bisnis("Persetujuan harus dilakukan orang lain — Anda tidak boleh menyetujui izin yang Anda ajukan sendiri.")
-    get_db().execute("UPDATE izin_kerja SET status='AKTIF', disetujui_oleh=?, tgl_disetujui=? WHERE id=?",
-                     (session["user"]["nama"], now(), iid))
-    flash(f"Izin Kerja {i['no_izin']} disetujui — sekarang bisa dipakai membuat LMt.", "ok")
+    try:
+        if i["status"] != "MENUNGGU":
+            raise Bisnis("Izin ini sudah diproses.")
+        if i["petugas"] == session["user"]["nama"]:
+            raise Bisnis("Persetujuan harus dilakukan orang lain — Anda tidak boleh menyetujui izin yang Anda ajukan sendiri.")
+        get_db().execute("UPDATE izin_kerja SET status='AKTIF', disetujui_oleh=?, tgl_disetujui=? WHERE id=?",
+                         (session["user"]["nama"], now(), iid))
+        flash(f"Izin Kerja {i['no_izin']} disetujui — sekarang bisa dipakai membuat LMt.", "ok")
+    except Bisnis as e:
+        flash(str(e), "danger")
+    return redirect(url_for("izin_list"))
+
+
+@app.route("/izin/<int:iid>/batal", methods=["POST"])
+@roles(*ROLE_TEKNISI)
+def izin_batal(iid):
+    i = q("SELECT * FROM izin_kerja WHERE id=?", (iid,), one=True)
+    if not i:
+        abort(404)
+    try:
+        if i["status"] != "MENUNGGU":
+            raise Bisnis("Hanya izin berstatus MENUNGGU yang bisa dibatalkan.")
+        if i["petugas"] != session["user"]["nama"] and session["user"]["role"] not in ROLE_FULL:
+            raise Bisnis("Hanya pengaju atau atasan (supervisor/manager/admin) yang dapat membatalkan izin ini.")
+        get_db().execute("UPDATE izin_kerja SET status='BATAL' WHERE id=?", (iid,))
+        flash(f"Izin Kerja {i['no_izin']} dibatalkan.", "ok")
+    except Bisnis as e:
+        flash(str(e), "danger")
     return redirect(url_for("izin_list"))
 
 
