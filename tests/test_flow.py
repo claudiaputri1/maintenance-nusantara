@@ -105,7 +105,16 @@ check("bukan gambar" in text(r), "file palsu .png ditolak (validasi isi gambar)"
 r = c.post("/izin/baru", data={**full}, content_type="multipart/form-data", follow_redirects=True)
 check("Foto bukti LOTO wajib" in text(r), "izin tanpa foto ditolak")
 r = c.post("/izin/baru", data={**full, "foto_loto": (png(), "loto.png")}, content_type="multipart/form-data", follow_redirects=True)
-check("IZK/" in text(r) and "Buat Laporan Maintenance" in text(r), "izin valid diterbitkan -> lanjut ke form LMt")
+check("IZK/" in text(r) and "menunggu persetujuan" in text(r), "izin valid diajukan -> status MENUNGGU")
+iid = one("SELECT id FROM izin_kerja WHERE kode_mesin='MSN-TH02' AND status='MENUNGGU'")[0]
+r = c.post("/lmt/baru", data={"mesin": "MSN-TH02", "jenis": "Breakdown", "deskripsi": "x"}, follow_redirects=True)
+check("belum ada Izin Kerja" in text(r), "LMt ditolak selama izin masih MENUNGGU")
+c.get("/logout")
+login(c, "husnul@cupnusa.com", "husnul205")
+r = c.post(f"/izin/{iid}/setujui", follow_redirects=True)
+check("disetujui" in text(r), "supervisor menyetujui izin")
+c.get("/logout")
+login(c, "endah@cupnusa.com", "endah203")
 r = c.post("/izin/baru", data={**full, "foto_loto": (png(), "loto.png")}, content_type="multipart/form-data", follow_redirects=True)
 check("masih memiliki izin kerja AKTIF" in text(r), "izin ganda aktif pada 1 mesin ditolak")
 
@@ -149,6 +158,12 @@ check(c.get(f"/lmt/{lid}/pdf").data[:4] == b"%PDF", "PDF LMt terbit")
 
 print("== Preventive: tanggal servis berikutnya maju otomatis")
 c.post("/izin/baru", data={**full, "kode_mesin": "MSN-EXT01", "jenis_pekerjaan": "Preventive", "foto_loto": (png(), "l.png")}, content_type="multipart/form-data")
+iid2 = one("SELECT id FROM izin_kerja WHERE kode_mesin='MSN-EXT01' AND status='MENUNGGU'")[0]
+c.get("/logout")
+login(c, "husnul@cupnusa.com", "husnul205")
+c.post(f"/izin/{iid2}/setujui")
+c.get("/logout")
+login(c, "endah@cupnusa.com", "endah203")
 c.post("/lmt/baru", data={"mesin": "MSN-EXT01", "jenis": "Preventive", "deskripsi": "PM bulanan"}, follow_redirects=True)
 pid = one("SELECT id FROM log_lmt WHERE kode_mesin='MSN-EXT01' AND status='Open'")[0]
 check(one("SELECT status FROM master_mesin WHERE kode_mesin='MSN-EXT01'")[0] == "PERLU PERAWATAN", "mesin PERLU PERAWATAN selama PM")

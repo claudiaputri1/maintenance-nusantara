@@ -35,7 +35,8 @@
           <select name="t_{{ it.id }}">
             <option value="RINGAN" {{ 'selected' if form.get('t_' ~ it.id)!='BERAT' }}>Ringan → PERLU PERAWATAN</option>
             <option value="BERAT" {{ 'selected' if form.get('t_' ~ it.id)=='BERAT' }}>Berat / mesin tidak layak → BREAKDOWN</option>
-          </select></div>
+          </select>
+          <div class="hint" style="margin-top:.2rem">Ringan = mesin masih bisa jalan tapi performa turun. Berat = mesin tidak bisa jalan / berbahaya.</div></div>
         <div><label>Catatan temuan (wajib untuk NG)</label>
           <textarea name="f_{{ it.id }}" rows="2" placeholder="Jelaskan temuan…">{{ form.get('f_' ~ it.id, '') }}</textarea></div>
       </div>

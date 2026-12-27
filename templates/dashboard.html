@@ -57,17 +57,22 @@
   </div>
 
   <div class="card">
-    <h2>⏱ Rekap Downtime</h2>
+    <h2>⏱ Rekap Downtime &amp; KPI</h2>
     <div class="tablewrap"><table>
-      <tr><th>Mesin</th><th class="num">LMt</th><th class="num">BD</th><th class="num">Bulan ini</th><th class="num">Total (mnt)</th></tr>
+      <tr><th>Mesin</th><th class="num">LMt</th><th class="num">BD</th><th class="num">Total (mnt)</th>
+          <th class="num">MTTR</th><th class="num">MTBF (jam)</th><th class="num">Avail</th><th class="num">Biaya DT</th></tr>
       {% for d in downtime %}
       <tr><td><b>{{ d.kode_mesin }}</b>
           <div class="bar"><i style="width:{{ (d.total / max_dt * 100)|round|int }}%"></i></div></td>
         <td class="num">{{ d.jml_lmt }}</td><td class="num">{{ d.jml_bd }}</td>
-        <td class="num">{{ d.bulan_ini }}</td><td class="num"><b>{{ d.total }}</b></td></tr>
+        <td class="num"><b>{{ d.total }}</b></td>
+        <td class="num">{{ d.mttr if d.mttr is not none else '-' }}</td>
+        <td class="num">{{ (d.mtbf / 60)|round(1) if d.mtbf is not none else '-' }}</td>
+        <td class="num">{{ d.avail ~ '%' if d.avail is not none else '-' }}</td>
+        <td class="num">{{ rupiah((d.total / 60 * d.biaya_per_jam)|round|int) if d.biaya_per_jam else '-' }}</td></tr>
       {% endfor %}
     </table></div>
-    <p class="hint">BD = jumlah breakdown. "Bulan ini" = {{ bulan }}.</p>
+    <p class="hint">MTTR = total downtime ÷ jumlah breakdown (mnt). MTBF = waktu operasi ÷ breakdown (jam). Availability = MTBF ÷ (MTBF + MTTR). Biaya DT = downtime × biaya/jam mesin (isi di Admin).</p>
   </div>
 </div>
 

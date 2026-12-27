@@ -14,6 +14,7 @@
       <div><label>Lokasi Rak</label><input name="lokasi_rak" value="{{ p.lokasi_rak or '' }}"></div>
       <div><label>Safety Stock</label><input type="number" name="safety_stock" min="0" value="{{ p.safety_stock }}" required></div>
       <div><label>Reorder Point</label><input type="number" name="reorder_point" min="0" value="{{ p.reorder_point }}" required></div>
+      <div><label>Lead Time Supplier (hari)</label><input type="number" name="lead_time_hari" min="1" value="{{ p.lead_time_hari or 7 }}" required></div>
       <div><label>Harga Satuan (Rp)</label><input type="number" name="harga_satuan" min="0" value="{{ p.harga_satuan }}" required></div>
     </div>
     <p class="hint">Stok saat ini tidak diubah di sini — stok mengikuti mutasi &amp; stock opname.</p>

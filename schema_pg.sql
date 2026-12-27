@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS master_mesin (
     status                TEXT NOT NULL DEFAULT 'SIAP OPERASI'
                           CHECK (status IN ('SIAP OPERASI','PERLU PERAWATAN','BREAKDOWN')),
     interval_servis_hari  INTEGER NOT NULL DEFAULT 30 CHECK (interval_servis_hari > 0),
+    biaya_per_jam         INTEGER NOT NULL DEFAULT 0,
     tgl_servis_terakhir   TEXT,
     tgl_servis_berikutnya TEXT,
     qr_code               TEXT,
@@ -46,6 +47,7 @@ CREATE TABLE IF NOT EXISTS master_spare_part (
     stok_awal     INTEGER NOT NULL DEFAULT 0 CHECK (stok_awal >= 0),
     safety_stock  INTEGER NOT NULL DEFAULT 0,
     reorder_point INTEGER NOT NULL DEFAULT 0,
+    lead_time_hari INTEGER NOT NULL DEFAULT 7,
     harga_satuan  INTEGER NOT NULL DEFAULT 0,
     kode_mesin    TEXT REFERENCES master_mesin(kode_mesin),
     keterangan    TEXT
@@ -87,7 +89,9 @@ CREATE TABLE IF NOT EXISTS izin_kerja (
     no_gembok         TEXT NOT NULL,
     foto_loto         TEXT,
     petugas           TEXT NOT NULL,
-    status            TEXT NOT NULL DEFAULT 'AKTIF' CHECK (status IN ('AKTIF','SELESAI')),
+    status            TEXT NOT NULL DEFAULT 'MENUNGGU' CHECK (status IN ('MENUNGGU','AKTIF','SELESAI')),
+    disetujui_oleh    TEXT,
+    tgl_disetujui     TEXT,
     waktu_selesai     TEXT
 );
 

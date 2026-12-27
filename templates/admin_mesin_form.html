@@ -15,6 +15,7 @@
       <div><label>Lokasi</label><input name="lokasi" value="{{ m.lokasi or '' }}"></div>
       <div><label>Status</label><select name="status">{% for s in statuses %}<option {{ 'selected' if s==m.status }}>{{ s }}</option>{% endfor %}</select></div>
       <div><label>Interval Servis (hari)</label><input type="number" name="interval_servis_hari" min="1" value="{{ m.interval_servis_hari }}" required></div>
+      <div><label>Biaya Downtime / Jam (Rp)</label><input type="number" name="biaya_per_jam" min="0" value="{{ m.biaya_per_jam or 0 }}" placeholder="mis. 500000"></div>
       <div><label>Servis Terakhir</label><input type="date" name="tgl_servis_terakhir" value="{{ m.tgl_servis_terakhir or '' }}"></div>
       <div><label>Servis Berikutnya</label><input type="date" name="tgl_servis_berikutnya" value="{{ m.tgl_servis_berikutnya or '' }}"></div>
       <div><label>Keterangan</label><input name="keterangan" value="{{ m.keterangan or '' }}"></div>

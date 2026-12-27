@@ -182,7 +182,15 @@ def get_stok(kode=None):
     for r in q(STOK_SQL.format(where=where), args):
         d = dict(r)
         d["status_rop"] = status_rop(d["stok"], d["safety_stock"], d["reorder_point"])
-        d["saran_order"] = max(d["reorder_point"] * 2 - d["stok"], 0) if d["stok"] <= d["reorder_point"] else 0
+        # ROP ideal = pemakaian rata-rata/hari x lead time + safety stock
+        cutoff = (today_date() - timedelta(days=90)).isoformat()
+        pakai = q("""SELECT COALESCE(SUM(qty),0) t, COUNT(DISTINCT tanggal) h FROM mutasi_spare_part
+                    WHERE kode_part=? AND jenis='KELUAR' AND tanggal >= ?""",
+                  (d["kode_part"], cutoff), one=True)
+        avg_hari = (pakai["t"] / pakai["h"]) if pakai["h"] else 0
+        d["pakai_per_hari"] = round(avg_hari, 2)
+        d["rop_ideal"] = int(avg_hari * (d["lead_time_hari"] or 7) + d["safety_stock"])
+        d["saran_order"] = max(d["rop_ideal"] * 2 - d["stok"], 0) if d["stok"] <= d["rop_ideal"] else 0
         d["nilai"] = d["stok"] * d["harga_satuan"]
         out.append(d)
     return out
@@ -280,7 +288,7 @@ def dashboard():
     pm_due = [m for m in mesin if m["pm"]["sisa"] is not None and m["pm"]["sisa"] <= PM_WARN_DAYS]
     pm_due.sort(key=lambda m: m["pm"]["sisa"])
     bulan = today()[:7]
-    downtime = q("""SELECT m.kode_mesin, m.nama_mesin,
+    downtime = q("""SELECT m.kode_mesin, m.nama_mesin, m.biaya_per_jam,
                       COUNT(l.id) AS jml_lmt,
                       COALESCE(SUM(CASE WHEN l.jenis='Breakdown' THEN 1 END),0) AS jml_bd,
                       COALESCE(SUM(l.downtime_menit),0) AS total,
@@ -288,6 +296,26 @@ def dashboard():
                     FROM master_mesin m LEFT JOIN log_lmt l ON l.kode_mesin=m.kode_mesin
                     GROUP BY m.kode_mesin ORDER BY total DESC""", (bulan,))
     max_dt = max([d["total"] for d in downtime] + [1])
+    # KPI maintenance per mesin: MTTR, MTBF, availability (seluruh data tiket Closed)
+    kpi_rows = q("""SELECT kode_mesin,
+                     COUNT(*) AS n_tiket,
+                     SUM(CASE WHEN jenis='Breakdown' THEN 1 ELSE 0 END) AS n_bd,
+                     COALESCE(SUM(downtime_menit),0) AS total_dt,
+                     MIN(tanggal) AS tgl_awal, MAX(tanggal) AS tgl_akhir
+                   FROM log_lmt WHERE status='Closed' GROUP BY kode_mesin""")
+    kpi = {}
+    for r in kpi_rows:
+        n_bd = r["n_bd"] or 0
+        total_dt = r["total_dt"] or 0
+        try:
+            hari = max((date.fromisoformat(r["tgl_akhir"]) - date.fromisoformat(r["tgl_awal"])).days, 1)
+        except (TypeError, ValueError):
+            hari = 1
+        mttr = round(total_dt / n_bd, 1) if n_bd else None          # menit per kerusakan
+        mtbf = round(hari * 24 * 60 / n_bd, 0) if n_bd else None    # menit antar kerusakan
+        avail = round(mtbf / (mtbf + mttr) * 100, 1) if mtbf and mttr is not None else None
+        kpi[r["kode_mesin"]] = {"mttr": mttr, "mtbf": mtbf, "avail": avail, "n_bd": n_bd}
+    downtime = [dict(d) | kpi.get(d["kode_mesin"], {"mttr": None, "mtbf": None, "avail": None, "n_bd": 0}) for d in downtime]
     stok_alert = [s for s in get_stok() if s["status_rop"] != "AMAN"]
     tiket_aktif = q("""SELECT l.*, m.nama_mesin FROM log_lmt l JOIN master_mesin m USING(kode_mesin)
                        WHERE l.status!='Closed' ORDER BY l.tanggal""")
@@ -475,17 +503,31 @@ def izin_baru():
                     raise Bisnis("Mesin ini masih memiliki izin kerja AKTIF. Selesaikan/tutup LMt terkait dahulu.")
                 no = next_no(db, "IZK/{y}/{m:02d}/", "izin_kerja", "no_izin")
                 iid = db.execute("""INSERT INTO izin_kerja(no_izin,tanggal,kode_mesin,jenis_pekerjaan,isolasi_listrik,
-                                    isolasi_pneumatik,gembok_terpasang,apd_lengkap,no_gembok,foto_loto,petugas)
-                                    VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
+                                    isolasi_pneumatik,gembok_terpasang,apd_lengkap,no_gembok,foto_loto,petugas,status)
+                                    VALUES (?,?,?,?,?,?,?,?,?,?,?,'MENUNGGU')""",
                                  (no, today(), kode, jenis, cek["isolasi_listrik"], cek["isolasi_pneumatik"],
                                   cek["gembok_terpasang"], cek["apd_lengkap"], no_gembok, foto,
                                   session["user"]["nama"])).lastrowid
-            flash(f"Izin Kerja {no} diterbitkan. Silakan lanjut membuat LMt.", "ok")
-            return redirect(url_for("lmt_baru", mesin=kode, jenis=jenis))
+            flash(f"Izin Kerja {no} diajukan — menunggu persetujuan supervisor/atasan sebelum bisa dipakai membuat LMt.", "ok")
+            return redirect(url_for("izin_list"))
         except Bisnis as e:
             flash(str(e), "danger")
     return render_template("izin_form.html", daftar=daftar, kode=(request.values.get("mesin") or "").upper(),
                            jenis=request.values.get("jenis", ""))
+
+
+@app.route("/izin/<int:iid>/setujui", methods=["POST"])
+@roles(*ROLE_FULL)
+def izin_setujui(iid):
+    i = q("SELECT * FROM izin_kerja WHERE id=?", (iid,), one=True)
+    if not i:
+        abort(404)
+    if i["status"] != "MENUNGGU":
+        raise Bisnis("Izin ini sudah diproses.")
+    get_db().execute("UPDATE izin_kerja SET status='AKTIF', disetujui_oleh=?, tgl_disetujui=? WHERE id=?",
+                     (session["user"]["nama"], now(), iid))
+    flash(f"Izin Kerja {i['no_izin']} disetujui — sekarang bisa dipakai membuat LMt.", "ok")
+    return redirect(url_for("izin_list"))
 
 
 # ---------------------------------------------------------------- 5. LMt / WO
@@ -635,12 +677,23 @@ def lmt_close(id):
                        (akar, tindakan, dt, foto, now(), ho, request.form.get("handover_catatan", "").strip(), now(), id))
             if l["izin_id"]:
                 db.execute("UPDATE izin_kerja SET status='SELESAI', waktu_selesai=? WHERE id=?", (now(), l["izin_id"]))
-            set_status_mesin(db, l["kode_mesin"], "SIAP OPERASI")
+            # Mesin hanya kembali SIAP OPERASI bila tidak ada tiket lain yang masih terbuka.
+            masih_ada = db.execute("""SELECT COUNT(*) c FROM log_lmt
+                                      WHERE kode_mesin=? AND status!='Closed' AND id!=?""",
+                                   (l["kode_mesin"], id)).fetchone()["c"]
+            if masih_ada:
+                set_status_mesin(db, l["kode_mesin"], "PERLU PERAWATAN")
+            else:
+                set_status_mesin(db, l["kode_mesin"], "SIAP OPERASI")
             if l["jenis"] == "Preventive":
                 tgl = today_date()
                 db.execute("UPDATE master_mesin SET tgl_servis_terakhir=?, tgl_servis_berikutnya=? WHERE kode_mesin=?",
                            (tgl.isoformat(), (tgl + timedelta(days=l["interval_servis_hari"])).isoformat(), l["kode_mesin"]))
-        msg = f"Tiket {l['no_lmt']} ditutup. Mesin {l['kode_mesin']} kembali SIAP OPERASI dan diserahterimakan ke {ho}."
+        msg = f"Tiket {l['no_lmt']} ditutup."
+        if masih_ada:
+            msg += f" Mesin {l['kode_mesin']} masih punya {masih_ada} tiket terbuka lain — status tetap PERLU PERAWATAN."
+        else:
+            msg += f" Mesin {l['kode_mesin']} kembali SIAP OPERASI dan diserahterimakan ke {ho}."
         if l["jenis"] == "Preventive":
             msg += " Jadwal PM berikutnya otomatis diperbarui."
         flash(msg, "ok")
@@ -872,10 +925,11 @@ def admin_mesin_edit(kode):
         f = request.form
         db = get_db()
         db.execute("""UPDATE master_mesin SET nama_mesin=?,proses=?,kapasitas=?,lokasi=?,status=?,
-                      interval_servis_hari=?,tgl_servis_terakhir=?,tgl_servis_berikutnya=?,keterangan=?
+                      interval_servis_hari=?,biaya_per_jam=?,tgl_servis_terakhir=?,tgl_servis_berikutnya=?,keterangan=?
                       WHERE kode_mesin=?""",
                    (f["nama_mesin"].strip(), f.get("proses", "").strip() or None, f.get("kapasitas", "").strip() or None,
                     f.get("lokasi", "").strip() or None, f["status"], _int(f["interval_servis_hari"], "Interval servis", 1),
+                    _int(f.get("biaya_per_jam") or 0, "Biaya per jam", 0),
                     f.get("tgl_servis_terakhir") or None, f.get("tgl_servis_berikutnya") or None,
                     f.get("keterangan", "").strip() or None, m["kode_mesin"]))
         flash(f"Mesin {m['kode_mesin']} diperbarui.", "ok")
@@ -893,9 +947,10 @@ def admin_part_edit(kode):
         f = request.form
         db = get_db()
         db.execute("""UPDATE master_spare_part SET nama_part=?,satuan=?,lokasi_rak=?,safety_stock=?,
-                      reorder_point=?,harga_satuan=? WHERE kode_part=?""",
+                      reorder_point=?,lead_time_hari=?,harga_satuan=? WHERE kode_part=?""",
                    (f["nama_part"].strip(), f["satuan"].strip(), f.get("lokasi_rak", "").strip() or None,
                     _int(f["safety_stock"], "Safety stock", 0), _int(f["reorder_point"], "Reorder point", 0),
+                    _int(f.get("lead_time_hari") or 7, "Lead time", 1),
                     _int(f["harga_satuan"], "Harga satuan", 0), p["kode_part"]))
         flash(f"Spare part {p['kode_part']} diperbarui.", "ok")
         return redirect(url_for("admin"))
