@@ -46,6 +46,8 @@ JENIS_KERJA = ("Breakdown", "Preventive", "Terjadwal")
 STATUS_TIKET = ("Open", "In Progress", "Waiting Part", "Closed")
 SHIFT = ("Shift 1 (07.00 WIB)", "Shift 2 (15.00 WIB)", "Shift 3 (23.00 WIB)")
 PM_WARN_DAYS = 7           # PM dianggap "mendekati" bila <= 7 hari lagi
+MTBF_OBS_DAYS = 30         # periode pengamatan tetap untuk MTBF (perkiraan awal)
+ROP_PERIOD_DAYS = 90       # periode hitung pemakaian rata-rata spare part
 
 ROLE_FULL = ("maintenance_manager", "supervisor", "maintenance_admin")   # akses penuh
 ROLE_OPS = ("foreman", "technician")                                    # operasional lapangan
@@ -181,15 +183,15 @@ def get_stok(kode=None):
     out = []
     for r in q(STOK_SQL.format(where=where), args):
         d = dict(r)
-        d["status_rop"] = status_rop(d["stok"], d["safety_stock"], d["reorder_point"])
-        # ROP ideal = pemakaian rata-rata/hari x lead time + safety stock
-        cutoff = (today_date() - timedelta(days=90)).isoformat()
-        pakai = q("""SELECT COALESCE(SUM(qty),0) t, COUNT(DISTINCT tanggal) h FROM mutasi_spare_part
+        # ROP ideal = pemakaian rata-rata/hari (periode tetap 90 hari) x lead time + safety stock
+        cutoff = (today_date() - timedelta(days=ROP_PERIOD_DAYS)).isoformat()
+        pakai = q("""SELECT COALESCE(SUM(qty),0) t FROM mutasi_spare_part
                     WHERE kode_part=? AND jenis='KELUAR' AND tanggal >= ?""",
                   (d["kode_part"], cutoff), one=True)
-        avg_hari = (pakai["t"] / pakai["h"]) if pakai["h"] else 0
+        avg_hari = pakai["t"] / ROP_PERIOD_DAYS
         d["pakai_per_hari"] = round(avg_hari, 2)
         d["rop_ideal"] = int(avg_hari * (d["lead_time_hari"] or 7) + d["safety_stock"])
+        d["status_rop"] = status_rop(d["stok"], d["safety_stock"], d["rop_ideal"])
         d["saran_order"] = max(d["rop_ideal"] * 2 - d["stok"], 0) if d["stok"] <= d["rop_ideal"] else 0
         d["nilai"] = d["stok"] * d["harga_satuan"]
         out.append(d)
@@ -296,23 +298,18 @@ def dashboard():
                     FROM master_mesin m LEFT JOIN log_lmt l ON l.kode_mesin=m.kode_mesin
                     GROUP BY m.kode_mesin ORDER BY total DESC""", (bulan,))
     max_dt = max([d["total"] for d in downtime] + [1])
-    # KPI maintenance per mesin: MTTR, MTBF, availability (seluruh data tiket Closed)
+    # KPI maintenance per mesin: MTTR & MTBF hanya dari tiket Breakdown Closed;
+    # MTBF memakai periode pengamatan tetap (MTBF_OBS_DAYS) sebagai perkiraan awal.
     kpi_rows = q("""SELECT kode_mesin,
-                     COUNT(*) AS n_tiket,
                      SUM(CASE WHEN jenis='Breakdown' THEN 1 ELSE 0 END) AS n_bd,
-                     COALESCE(SUM(downtime_menit),0) AS total_dt,
-                     MIN(tanggal) AS tgl_awal, MAX(tanggal) AS tgl_akhir
+                     COALESCE(SUM(CASE WHEN jenis='Breakdown' THEN downtime_menit END),0) AS total_dt
                    FROM log_lmt WHERE status='Closed' GROUP BY kode_mesin""")
     kpi = {}
     for r in kpi_rows:
         n_bd = r["n_bd"] or 0
         total_dt = r["total_dt"] or 0
-        try:
-            hari = max((date.fromisoformat(r["tgl_akhir"]) - date.fromisoformat(r["tgl_awal"])).days, 1)
-        except (TypeError, ValueError):
-            hari = 1
-        mttr = round(total_dt / n_bd, 1) if n_bd else None          # menit per kerusakan
-        mtbf = round(hari * 24 * 60 / n_bd, 0) if n_bd else None    # menit antar kerusakan
+        mttr = round(total_dt / n_bd, 1) if n_bd else None                 # menit per kerusakan
+        mtbf = round(MTBF_OBS_DAYS * 24 * 60 / n_bd, 0) if n_bd else None  # menit antar kerusakan
         avail = round(mtbf / (mtbf + mttr) * 100, 1) if mtbf and mttr is not None else None
         kpi[r["kode_mesin"]] = {"mttr": mttr, "mtbf": mtbf, "avail": avail, "n_bd": n_bd}
     downtime = [dict(d) | kpi.get(d["kode_mesin"], {"mttr": None, "mtbf": None, "avail": None, "n_bd": 0}) for d in downtime]
@@ -499,8 +496,9 @@ def izin_baru():
             if not foto:
                 raise Bisnis("Foto bukti LOTO wajib diunggah.")
             with tx(db):
-                if db.execute("SELECT 1 FROM izin_kerja WHERE kode_mesin=? AND status='AKTIF'", (kode,)).fetchone():
-                    raise Bisnis("Mesin ini masih memiliki izin kerja AKTIF. Selesaikan/tutup LMt terkait dahulu.")
+                if db.execute("""SELECT 1 FROM izin_kerja WHERE kode_mesin=? AND status IN ('MENUNGGU','AKTIF')""",
+                              (kode,)).fetchone():
+                    raise Bisnis("Mesin ini masih memiliki izin kerja MENUNGGU/AKTIF. Selesaikan atau batalkan dahulu.")
                 no = next_no(db, "IZK/{y}/{m:02d}/", "izin_kerja", "no_izin")
                 iid = db.execute("""INSERT INTO izin_kerja(no_izin,tanggal,kode_mesin,jenis_pekerjaan,isolasi_listrik,
                                     isolasi_pneumatik,gembok_terpasang,apd_lengkap,no_gembok,foto_loto,petugas,status)
@@ -524,6 +522,8 @@ def izin_setujui(iid):
         abort(404)
     if i["status"] != "MENUNGGU":
         raise Bisnis("Izin ini sudah diproses.")
+    if i["petugas"] == session["user"]["nama"]:
+        raise Bisnis("Persetujuan harus dilakukan orang lain — Anda tidak boleh menyetujui izin yang Anda ajukan sendiri.")
     get_db().execute("UPDATE izin_kerja SET status='AKTIF', disetujui_oleh=?, tgl_disetujui=? WHERE id=?",
                      (session["user"]["nama"], now(), iid))
     flash(f"Izin Kerja {i['no_izin']} disetujui — sekarang bisa dipakai membuat LMt.", "ok")
@@ -682,7 +682,10 @@ def lmt_close(id):
                                       WHERE kode_mesin=? AND status!='Closed' AND id!=?""",
                                    (l["kode_mesin"], id)).fetchone()["c"]
             if masih_ada:
-                set_status_mesin(db, l["kode_mesin"], "PERLU PERAWATAN")
+                ada_bd = db.execute("""SELECT COUNT(*) c FROM log_lmt
+                                       WHERE kode_mesin=? AND status!='Closed' AND id!=? AND jenis='Breakdown'""",
+                                    (l["kode_mesin"], id)).fetchone()["c"]
+                set_status_mesin(db, l["kode_mesin"], "BREAKDOWN" if ada_bd else "PERLU PERAWATAN")
             else:
                 set_status_mesin(db, l["kode_mesin"], "SIAP OPERASI")
             if l["jenis"] == "Preventive":
@@ -691,7 +694,7 @@ def lmt_close(id):
                            (tgl.isoformat(), (tgl + timedelta(days=l["interval_servis_hari"])).isoformat(), l["kode_mesin"]))
         msg = f"Tiket {l['no_lmt']} ditutup."
         if masih_ada:
-            msg += f" Mesin {l['kode_mesin']} masih punya {masih_ada} tiket terbuka lain — status tetap PERLU PERAWATAN."
+            msg += f" Mesin {l['kode_mesin']} masih punya {masih_ada} tiket terbuka lain — status tidak kembali SIAP OPERASI."
         else:
             msg += f" Mesin {l['kode_mesin']} kembali SIAP OPERASI dan diserahterimakan ke {ho}."
         if l["jenis"] == "Preventive":

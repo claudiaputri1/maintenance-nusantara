@@ -72,7 +72,7 @@
         <td class="num">{{ rupiah((d.total / 60 * d.biaya_per_jam)|round|int) if d.biaya_per_jam else '-' }}</td></tr>
       {% endfor %}
     </table></div>
-    <p class="hint">MTTR = total downtime ÷ jumlah breakdown (mnt). MTBF = waktu operasi ÷ breakdown (jam). Availability = MTBF ÷ (MTBF + MTTR). Biaya DT = downtime × biaya/jam mesin (isi di Admin).</p>
+    <p class="hint">MTTR = total downtime tiket <b>Breakdown</b> ÷ jumlah breakdown (mnt). MTBF = estimasi periode 30 hari ÷ breakdown (jam) — <b>perkiraan awal</b>; idealnya memakai jam operasi terjadwal, bukan 24 jam. Availability = MTBF ÷ (MTBF + MTTR). Biaya DT = downtime × biaya/jam mesin (isi di Admin).</p>
   </div>
 </div>
 

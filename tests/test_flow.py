@@ -116,7 +116,7 @@ check("disetujui" in text(r), "supervisor menyetujui izin")
 c.get("/logout")
 login(c, "endah@cupnusa.com", "endah203")
 r = c.post("/izin/baru", data={**full, "foto_loto": (png(), "loto.png")}, content_type="multipart/form-data", follow_redirects=True)
-check("masih memiliki izin kerja AKTIF" in text(r), "izin ganda aktif pada 1 mesin ditolak")
+check("masih memiliki izin kerja MENUNGGU/AKTIF" in text(r), "izin ganda MENUNGGU/AKTIF pada 1 mesin ditolak")
 
 print("== LMt Breakdown + ambil part")
 r = c.post("/lmt/baru", data={"mesin": "MSN-TH02", "jenis": "Breakdown", "deskripsi": "Heater mati total"}, follow_redirects=True)

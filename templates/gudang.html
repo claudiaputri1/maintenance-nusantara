@@ -18,5 +18,5 @@
     <td class="num" title="pakai {{ s.pakai_per_hari }}/hari × lead {{ s.lead_time_hari }} hari + safety">{{ s.rop_ideal }}</td>
     <td>{{ M.st(s.status_rop) }}</td><td class="num">{{ s.saran_order or '-' }}</td><td class="num">{{ rupiah(s.nilai) }}</td></tr>{% endfor %}
 </table></div>
-<p class="hint">ROP Ideal = rata-rata pemakaian 90 hari terakhir × lead time supplier + safety stock. Saran order = (ROP Ideal × 2) − stok.</p>
+<p class="hint">Status &amp; Saran Order memakai <b>ROP Ideal</b> = total pemakaian 90 hari terakhir ÷ 90 × lead time supplier + safety stock. Kolom ROP adalah ambang manual (pembanding).</p>
 {% endblock %}
